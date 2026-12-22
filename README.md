@@ -1,14 +1,14 @@
 # regex-fsm
 
-A browser-based regex and finite-automata visualizer that runs the constructive procedures from formal language theory step by step, in course-exact notation, and checks them for correctness.
+Turns a regular expression into a state machine one step at a time, in your browser. You can also draw a machine yourself and have it checked.
 
 **Live demo: https://regex-fsm.vercel.app**
 
 ## What it is
 
-regex-fsm is a learning instrument for CPSC 351 (Theoretical Foundations of Computer Science II) at the University of Calgary. The mathematical content is the product. Each construction the course teaches runs as a sequence of visible steps and produces a result you can check against the definitions, not a black-box answer.
+regex-fsm is a study tool for CPSC 351 (Theoretical Foundations of Computer Science II) at the University of Calgary. Each construction the course teaches runs as a series of steps you can watch, and you can check the result against the definitions.
 
-It is client-side only. There is no backend, no account, and nothing to install -- open the page and start building automata.
+Everything runs in the browser. There is no account and nothing to install.
 
 Notation follows the course exactly:
 
@@ -24,7 +24,7 @@ A worked example reads `(a + b)*abb` for "every string over {a, b} that ends in 
 
 ### Constructions
 
-Every construction is animated and steppable, and every result is the real output of the algorithm, not a precomputed picture.
+You can play every construction or step through it. The results come from running the algorithm on your input.
 
 - **Regex to NFA** via Thompson's construction. One start state, one accept state, λ-moves for union and closure.
 - **NFA to DFA** via the subset construction, with λ-closure shown explicitly and a trap state `∅` added so the DFA is total.
@@ -39,23 +39,23 @@ Build an automaton directly on a canvas. Tap to add a state, drag from a state t
 
 ### Synchronized multi-view
 
-See the regex, its Thompson NFA, the determinized DFA, and the minimized DFA at once. Click any state in any panel and its correspondents light up everywhere -- the NFA state set behind a DFA state, the original states behind a merged minimal state. On a phone the four panels collapse to a single tabbed view so only one graph renders at a time.
+See the regex, its Thompson NFA, the determinized DFA, and the minimized DFA at once. Click a state in any panel and the matching states light up in the others: the set of NFA states behind a DFA state, or the original states that were merged into a minimal one. On a phone the four panels collapse to a single tabbed view so only one graph renders at a time.
 
 ### Construction challenges
 
-Build an automaton to match a target language, then check it. Submissions are graded by **language equivalence**, never by structure: there is no single "right" shape, only the right language. A wrong answer returns the **shortest distinguishing string** and the direction of the error -- whether your machine wrongly accepts that string or wrongly rejects it. A separate find-the-bug mode hands you a broken machine to repair.
+Build an automaton to match a target language, then check it. Your machine is graded by the language it accepts, so any correct shape passes. A wrong answer gives you the shortest string that shows the difference, and whether your machine wrongly accepts it or wrongly rejects it. A separate find-the-bug mode hands you a broken machine to repair.
 
 ### Simulation
 
 - **DFA run**: a single active state lights up as the input tape is consumed symbol by symbol, with the verdict on the final frame.
-- **NFA run**: the full λ-closed set of active states lights up at once, and a computation tree shows the genuine parallel branches the NFA explores.
+- **NFA run**: the full λ-closed set of active states lights up at once, and a computation tree shows the parallel branches the NFA explores.
 - **Side by side**: the NFA and its determinized DFA step in lockstep from one shared control, so you can watch a set of NFA states correspond to one DFA state.
 
 Every mode has an animated input tape, step-forward and step-back controls, play and pause, and a speed slider. Auto-play respects reduced-motion.
 
 ### Guided tour
 
-A mobile-first guided tour walks through the concepts in course order. Each lesson pairs a plain-language explanation with the formal notation, and a lesson can open the matching tool view so you can try the construction immediately.
+A guided tour, which also works on a phone, goes through the concepts in course order. Each lesson pairs a plain-language explanation with the formal notation, and a lesson can open the matching tool view so you can try the construction immediately.
 
 ### Pumping-lemma game
 
@@ -63,13 +63,11 @@ An adversarial game for proving a language is not regular. You play the prover; 
 
 ### Sharing and export
 
-- **Shareable URL state**: the current automaton compresses into a link that restores exactly. The decoder **fails closed** -- oversized or malformed input is rejected before anything is parsed. State is read with `JSON.parse` only; there is no code evaluation and no HTML or SVG injection path.
+- **Shareable URL state**: the current automaton compresses into a link that restores exactly. A link that is too large or malformed is rejected before anything is parsed. State is read with `JSON.parse` only; there is no code evaluation and no HTML or SVG injection path.
 - **Saved library**: name and store automata in the browser. When storage is full the save is refused cleanly with a message to free space, and your existing saves are never overwritten.
 - **Export** to SVG, PNG, LaTeX/TikZ, Markdown, and CSV. Each text exporter escapes for its target syntax: XML escaping for SVG, TeX escaping for TikZ, cell escaping for Markdown, and a spreadsheet formula-injection guard for CSV.
 
 ### Accessibility and mobile
-
-Accessibility is a quality floor, not a later phase.
 
 - Every feature is keyboard-operable, with a visible focus ring and no focus traps.
 - Every graph carries a screen-reader description, and the transition function is available as a navigable table alongside the diagram.
@@ -88,10 +86,8 @@ Accessibility is a quality floor, not a later phase.
 
 Testing:
 
-- **Vitest** with **Testing Library** for unit and integration, and **fast-check** for property tests. The property suites check each construction against a brute-force language oracle -- the algorithm and a reference enumeration must agree on every string up to a bound.
+- **Vitest** with **Testing Library** for unit and integration, and **fast-check** for property tests. The property tests compare each construction with a brute-force check, and both have to agree on every string up to a set length.
 - **Playwright** with **@axe-core/playwright** for end-to-end behavior and accessibility.
-
-There are **1181 unit, integration, and property tests** across 70 files, and over 150 end-to-end and accessibility tests across 18 Playwright spec files.
 
 ## Quick start
 
@@ -162,7 +158,7 @@ The algorithm layer is pure: no UI, no DOM, fully unit-tested.
 - **Thompson's construction** (`core/algorithms/thompson.ts`): regex AST to NFA, linear in regex length, one start and one accept state.
 - **Subset construction** (`subset.ts`): NFA to DFA by λ-closure and move, with a trap state for completeness. Tracks which NFA-state set each DFA state represents.
 - **Moore minimization** (`minimize.ts`): partition refinement to the minimal DFA, with a map from original states to merged states.
-- **ASU direct** (`asuDirect.ts`): regex to DFA through syntax-tree annotation -- nullable, firstpos, lastpos, followpos -- without building an NFA.
+- **ASU direct** (`asuDirect.ts`): regex to DFA by annotating the syntax tree (nullable, firstpos, lastpos, followpos), without building an NFA.
 - **Brzozowski derivatives** (`brzozowski.ts`): regex to DFA where each state is a normalized regex and each transition is a derivative.
 - **GNFA state elimination** (`gnfa.ts`): NFA to regex by eliminating states one at a time and combining the regex labels on the affected edges.
 - **Product construction** (`product.ts`) and **complement** (`complement.ts`): the closure constructions for union, intersection, and complement.
@@ -175,16 +171,16 @@ Heavy constructions are bounded so the UI never hangs: a shared guard caps work 
 
 Technical documentation lives in [docs/](./docs/):
 
-- [docs/README.md](./docs/README.md) -- overview and module map
-- [docs/architecture.md](./docs/architecture.md) -- layers, routes, and data flow
-- [docs/algorithms.md](./docs/algorithms.md) -- algorithm details and complexity
-- [docs/core/README.md](./docs/core/README.md) -- regex parsing, automata types, algorithms
-- [docs/components/README.md](./docs/components/README.md) -- the tool views and UI components
-- [docs/visualization/README.md](./docs/visualization/README.md) -- graph rendering and export
+- [docs/README.md](./docs/README.md): overview and module map
+- [docs/architecture.md](./docs/architecture.md): layers, routes, and data flow
+- [docs/algorithms.md](./docs/algorithms.md): algorithm details and complexity
+- [docs/core/README.md](./docs/core/README.md): regex parsing, automata types, algorithms
+- [docs/components/README.md](./docs/components/README.md): the tool views and UI components
+- [docs/visualization/README.md](./docs/visualization/README.md): graph rendering and export
 
 ## Companion tool
 
-regex-fsm has a sibling: the **AArch64 Playground** (https://aarch64-playground.com), a browser-based environment for writing and running AArch64 assembly. Both are teaching tools for hard university CS topics, by the same author.
+Abdalla also works on the **AArch64 Playground** (https://aarch64-playground.com), where students write, run and step through AArch64 assembly in the browser.
 
 ## Authors
 
