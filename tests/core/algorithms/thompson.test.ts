@@ -183,11 +183,7 @@ describe('thompson construction', () => {
       expect(nfa.acceptStates).toHaveLength(1)
     })
 
-    // 03-01 parse fix: a*b+c? = union(concat(star a, b), optional c) because the
-    // + at b+c has operand c following (union), not closure on b. Thompson's union
-    // adds one fresh accept state for the whole expression, so acceptStates is 1.
-    // Language {a*b} ∪ {λ, c}: empty and c accept via the optional arm; a*b accepts
-    // via the left arm; a lone "a" or any a*b followed by c is in neither arm.
+    // The + has c after it, so it's an or: a*b on one side and c? on the other.
     it('builds NFA for a*b+c? = union(a*b, c?): accepts empty, b, c, ab; rejects a, abc', () => {
       const ast = parse('a*b+c?')
       const nfa = buildNFA(ast)
@@ -201,9 +197,7 @@ describe('thompson construction', () => {
       reject.forEach(s => expect(simulateNFA(nfa, s).accepted).toBe(false))
     })
 
-    // 03-01 parse fix: with + as union, (a+b) = union(a,b), so (a+b)*c builds the
-    // SAME language as (a|b)*c = concat(star(union(a,b)), c): any string of a's and
-    // b's (including empty) followed by a single trailing c.
+    // (a+b) is a choice, so this is any a's and b's and then one c.
     it('builds NFA for (a+b)*c = (a|b)*c: accepts c, ac, bac; rejects empty, ab', () => {
       const ast = parse('(a+b)*c')
       const nfa = buildNFA(ast)
@@ -323,10 +317,7 @@ describe('thompson construction', () => {
       expect(nfa.alphabet).toEqual(new Set(['a', 'b']))
     })
 
-    // 03-01 parse fix: union binds loosest, and the + at b+c is union too, so
-    // a*b+c?|d = union(union(a*b, c?), d) = {a*b} ∪ {λ, c} ∪ {d}. Thompson's
-    // outermost union still yields a single accept state. The empty string, c,
-    // and d each match one arm; a lone "a" matches none.
+    // Three choices: a*b, c? and d.
     it('builds NFA for a*b+c?|d = union(a*b, c?, d): accepts empty, b, c, d; rejects a, abc', () => {
       const ast = parse('a*b+c?|d')
       const nfa = buildNFA(ast)
@@ -370,7 +361,6 @@ describe('thompson construction', () => {
       const ast = parse('a|b')
       const { fragments } = buildNFAWithCorrespondence(ast)
 
-      // 3 nodes: n0=union root, n1=symbol a, n2=symbol b (pre-order)
       const rootEntry = fragments.get('n0')!
       const leftEntry = fragments.get('n1')!
       const rightEntry = fragments.get('n2')!
@@ -382,7 +372,6 @@ describe('thompson construction', () => {
       const rootSet = new Set(rootEntry.stateIds)
       for (const id of leftEntry.stateIds) expect(rootSet.has(id)).toBe(true)
       for (const id of rightEntry.stateIds) expect(rootSet.has(id)).toBe(true)
-      // children are strict subsets
       expect(rootEntry.stateIds.length).toBeGreaterThan(leftEntry.stateIds.length)
       expect(rootEntry.stateIds.length).toBeGreaterThan(rightEntry.stateIds.length)
     })
