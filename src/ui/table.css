@@ -1,0 +1,68 @@
+.transitions {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.transitions caption {
+  padding-bottom: 12px;
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1.15;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.transitions th,
+.transitions td {
+  padding: 9px 26px 9px 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 500;
+  text-align: left;
+}
+
+.transitions thead th {
+  border-top: 0;
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.transitions tr[data-here] > * {
+  background: var(--shade);
+}
+
+.transitions tr[data-here] > :first-child {
+  box-shadow: -12px 0 0 var(--shade);
+}
+
+.transitions tr[data-dead] {
+  color: var(--quiet);
+}
+
+.transitions-state {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 2.5px solid currentColor;
+  border-radius: 17px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.transitions-state[data-accept] {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px currentColor;
+  margin: 5px;
+}
+
+.set {
+  font-variant-numeric: tabular-nums;
+}
+
+.transitions small {
+  margin-left: 10px;
+  color: var(--quiet);
+  font-size: 15px;
+}
