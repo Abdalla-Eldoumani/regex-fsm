@@ -35,9 +35,11 @@
   "devDependencies": {
     "@axe-core/playwright": "4.11.3",
     "@eslint/js": "10.0.1",
+    "@fontsource-variable/cabin": "6.0.0",
     "@fontsource-variable/hanken-grotesk": "5.2.8",
     "@fontsource-variable/jetbrains-mono": "5.2.8",
     "@fontsource-variable/space-grotesk": "5.2.10",
+    "@fontsource/hammersmith-one": "6.0.0",
     "@playwright/test": "1.60.0",
     "@tailwindcss/vite": "4.3.1",
     "@testing-library/jest-dom": "6.9.1",
