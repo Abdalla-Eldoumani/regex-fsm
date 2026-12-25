@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { tokenize } from '@/core/regex/tokenizer'
+import { RegexSyntaxError } from '@/core/regex/error'
 
 describe('tokenizer', () => {
   describe('single symbols', () => {
@@ -141,6 +142,10 @@ describe('tokenizer', () => {
       expect(tokens[0]).toEqual({ type: 'EPSILON', pos: 0 })
     })
 
+    it('tokenizes the empty language (∅)', () => {
+      expect(tokenize('∅')[0]).toEqual({ type: 'EMPTYSET', pos: 0 })
+    })
+
     it('handles multiple epsilon symbols', () => {
       const tokens = tokenize('εε')
       expect(tokens[0]).toEqual({ type: 'EPSILON', pos: 0 })
@@ -221,6 +226,10 @@ describe('tokenizer', () => {
     it('skips carriage returns', () => {
       const tokens = tokenize('a\rb')
       expect(tokens).toHaveLength(3)
+    })
+
+    it('skips the non-breaking space that comes along with pasted text', () => {
+      expect(tokenize('a\u00a0b')).toHaveLength(3)
     })
 
     it('skips multiple whitespace characters', () => {
@@ -314,28 +323,22 @@ describe('tokenizer', () => {
   })
 
   describe('error cases', () => {
-    it('throws on invalid character @', () => {
-      expect(() => tokenize('@')).toThrow(/invalid character/i)
+    it.each([
+      ['ab@cd', 2, '@'],
+      ['#', 0, '#'],
+      ['a.b', 1, '.'],
+      ['a 😀', 2, '😀'],
+    ])('names the character it does not know in %s', (text, position, character) => {
+      expect(() => tokenize(text)).toThrow(RegexSyntaxError)
+      expect(() => tokenize(text)).toThrow(
+        expect.objectContaining({ position, message: expect.stringContaining(`${character} isn't a letter or a digit`) })
+      )
     })
 
-    it('throws on invalid character #', () => {
-      expect(() => tokenize('#')).toThrow(/invalid character/i)
-    })
-
-    it('throws on invalid character $', () => {
-      expect(() => tokenize('$')).toThrow(/invalid character/i)
-    })
-
-    it('throws on invalid character %', () => {
-      expect(() => tokenize('%')).toThrow(/invalid character/i)
-    })
-
-    it('includes position in error message', () => {
-      expect(() => tokenize('ab@cd')).toThrow(/position 2/)
-    })
-
-    it('includes character in error message', () => {
-      expect(() => tokenize('ab@cd')).toThrow(/@/)
+    it('needs something after a backslash', () => {
+      expect(() => tokenize('ab\\')).toThrow(
+        expect.objectContaining({ position: 2, message: "There's nothing after this \\." })
+      )
     })
   })
 
