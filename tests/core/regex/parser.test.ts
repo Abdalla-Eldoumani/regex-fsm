@@ -105,10 +105,7 @@ describe('parser', () => {
   })
 
   describe('course union with +', () => {
-    // Course PDF Definition 3.9: union is written `+` between operands.
-    // A `+` with an operand after it is union; a `+` with nothing parseable
-    // after it is positive closure. These ASTs are derived by hand from the
-    // grammar (union loosest < concat < closure), not pasted from parser output.
+    // Worked out by hand from the grammar, and not copied from the parser's output.
     it('parses a+b as union of a and b', () => {
       const ast = parse('a+b')
       expect(ast).toEqual({
@@ -154,11 +151,7 @@ describe('parser', () => {
     })
 
     it('parses a*b+c?d|e with union loosest', () => {
-      // Hand derivation against the grammar:
-      //   top-level | splits into [a*b+c?d] and [e]
-      //   within a*b+c?d the + has operand c after it, so it is union:
-      //     a* b  +  c? d  =  union( concat(star a, b), concat(optional c, d) )
-      //   full = union( union(concat(star a, b), concat(optional c, d)), e )
+      // The + has c after it, so it's an or, and the whole thing is three choices.
       const ast = parse('a*b+c?d|e')
       expect(ast).toEqual({
         type: 'union',
@@ -180,9 +173,7 @@ describe('parser', () => {
     })
 
     it('builds the same NFA for (a+b)*abb and (a|b)*abb', () => {
-      // The course's canonical example. After the fix both spellings produce the
-      // identical union AST, so Thompson construction yields structurally identical
-      // NFAs (state ids are generated deterministically from the AST).
+      // The course writes it with +, a textbook with |. Both have to give the same tree.
       const plusNFA = buildNFA(parse('(a+b)*abb'))
       const pipeNFA = buildNFA(parse('(a|b)*abb'))
       expect(plusNFA).toEqual(pipeNFA)
@@ -378,7 +369,6 @@ describe('parser', () => {
     })
 
     it('parses (a+b)*c', () => {
-      // Course reading: (a+b) is union, so this is concat(star(union(a,b)), c).
       const ast = parse('(a+b)*c')
       expect(ast).toEqual({
         type: 'concat',
@@ -395,8 +385,7 @@ describe('parser', () => {
     })
 
     it('parses a*b+c? with the + as union', () => {
-      // Course reading: the + has operand c after it, so it is union (loosest):
-      //   a* b  +  c?  =  union( concat(star a, b), optional c )
+      // The + has c after it, so it's an or.
       const ast = parse('a*b+c?')
       expect(ast).toEqual({
         type: 'union',
@@ -590,8 +579,7 @@ describe('parser', () => {
     })
 
     it('handles alternating operators', () => {
-      // c+ is genuine positive closure here (nothing follows it), so the whole
-      // expression is a concatenation of quantified atoms.
+      // Nothing follows this +, so it's a repeat.
       const ast = parse('a*b?c+')
       expect(ast.type).toBe('concat')
     })
