@@ -50,6 +50,15 @@ function annotate(
         lastpos: new Set(),
       }
     }
+    case 'emptyset': {
+      return {
+        id: nextNodeId(),
+        type: 'emptyset',
+        nullable: false,
+        firstpos: new Set(),
+        lastpos: new Set(),
+      }
+    }
     case 'symbol': {
       const pos = posCounter.val++
       positions.set(pos, ast.value)
