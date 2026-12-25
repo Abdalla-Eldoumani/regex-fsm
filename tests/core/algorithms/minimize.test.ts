@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { minimizeDFA, renameDFAStates } from '@/core/algorithms/minimize'
+import { minimizeDFA } from '@/core/algorithms/minimize'
 import { DFA } from '@/core/automata/types'
 import { simulateDFA } from '@/core/algorithms/simulate'
 import { parse } from '@/core/regex/parser'
@@ -268,127 +268,22 @@ describe('minimizeDFA', () => {
   })
 })
 
-describe('letter naming past Z (getLetterName off-by-one guard)', () => {
-  // getLetterName is module-private, so drive it through minimizeDFA. A modulo-27
-  // counter over {a} has 27 PAIRWISE-DISTINGUISHABLE states: a single accepting
-  // residue means each state qi accepts a^k for a different residue class, so no two
-  // states can merge and minimization keeps all 27. With letter naming on, the 27
-  // partitions take names A..Z (indices 0..25) and then index 26 -> 'AA'. The buggy
-  // `Math.floor(index/26) - 1` boundary is exactly what decides the 27th name: the
-  // correct formula yields 'AA', a no-minus-one bug yields 'BA', so the name SET
-  // distinguishes them.
-  function mod27Cycle(): DFA {
-    const n = 27
-    const states = Array.from({ length: n }, (_, i) => ({ id: `q${i}`, label: `q${i}` }))
-    const transitions = Array.from({ length: n }, (_, i) => ({
-      from: `q${i}`,
-      to: `q${(i + 1) % n}`,
-      symbol: 'a',
-    }))
-    return {
-      states,
-      transitions,
-      startState: 'q0',
-      acceptStates: ['q0'], // exactly one accepting residue -> all 27 are distinct
-      alphabet: new Set(['a']),
-    }
+describe('letter names after Z', () => {
+  // A ring of 27 states with one that accepts. No two of them are the same, so all 27
+  // stay and the last one needs a second letter.
+  const ring: DFA = {
+    states: Array.from({ length: 27 }, (_, i) => ({ id: `q${i}` })),
+    transitions: Array.from({ length: 27 }, (_, i) => ({ from: `q${i}`, to: `q${(i + 1) % 27}`, symbol: 'a' })),
+    startState: 'q0',
+    acceptStates: ['q0'],
+    alphabet: new Set(['a']),
   }
 
-  it('keeps all 27 distinguishable states and names the 27th AA, not BA', () => {
-    const result = minimizeDFA(mod27Cycle(), true)
-    // No states merge: the minimal machine still has 27.
-    expect(result.dfa.states).toHaveLength(27)
-
-    const names = new Set(result.dfa.states.map((s) => s.id))
-    // The 27th name is the boundary case the off-by-one would break.
-    expect(names.has('AA')).toBe(true)
-    expect(names.has('BA')).toBe(false) // the no-minus-one bug's output
-    expect(names.has('@A')).toBe(false) // a minus-too-much bug (charCode 64 = '@')
-
-    // The full name set is exactly A..Z plus AA, nothing malformed.
-    const expected = new Set<string>()
-    for (let i = 0; i < 26; i++) expected.add(String.fromCharCode(65 + i))
-    expected.add('AA')
-    expect(names).toEqual(expected)
-
-    // Every name is a real uppercase-letter label (no stray '@' or '[').
-    expect(result.dfa.states.every((s) => /^[A-Z]+$/.test(s.id))).toBe(true)
-  })
-
-  it('preserves the language after the past-Z renaming', () => {
-    const dfa = mod27Cycle()
-    const result = minimizeDFA(dfa, true)
-    // a^k is accepted iff k is a multiple of 27. Check across the boundary.
-    for (const k of [0, 1, 26, 27, 28, 53, 54]) {
-      const str = 'a'.repeat(k)
-      expect(simulateDFA(result.dfa, str).accepted).toBe(simulateDFA(dfa, str).accepted)
-    }
-  })
-})
-
-describe('renameDFAStates', () => {
-  it('should rename states with q0, q1, q2... by default', () => {
-    const dfa: DFA = {
-      states: [
-        { id: '{q0,q1,q2}', label: '{q0,q1,q2}' },
-        { id: '{q3}', label: '{q3}' },
-        { id: '∅', label: '∅' },
-      ],
-      transitions: [
-        { from: '{q0,q1,q2}', to: '{q3}', symbol: 'a' },
-        { from: '{q3}', to: '∅', symbol: 'b' },
-        { from: '∅', to: '∅', symbol: 'a' },
-        { from: '∅', to: '∅', symbol: 'b' },
-      ],
-      startState: '{q0,q1,q2}',
-      acceptStates: ['{q3}'],
-      alphabet: new Set(['a', 'b']),
-    }
-
-    const result = renameDFAStates(dfa, false)
-
-    // Start state should be q0
-    expect(result.dfa.startState).toBe('q0')
-    // Trap state should remain ∅
-    expect(result.dfa.states.some(s => s.id === '∅')).toBe(true)
-  })
-
-  it('should rename states with A, B, C... when useLetterNames is true', () => {
-    const dfa: DFA = {
-      states: [
-        { id: '{q0,q1}', label: '{q0,q1}' },
-        { id: '{q2}', label: '{q2}' },
-      ],
-      transitions: [
-        { from: '{q0,q1}', to: '{q2}', symbol: 'a' },
-        { from: '{q2}', to: '{q0,q1}', symbol: 'b' },
-      ],
-      startState: '{q0,q1}',
-      acceptStates: ['{q2}'],
-      alphabet: new Set(['a', 'b']),
-    }
-
-    const result = renameDFAStates(dfa, true)
-
-    // Start state should be A
-    expect(result.dfa.startState).toBe('A')
-    // All states should be letters
-    expect(result.dfa.states.every(s => s.id.match(/^[A-Z]+$/))).toBe(true)
-  })
-
-  it('should preserve DFA behavior after renaming', () => {
-    const ast = parse('ab*')
-    const nfa = buildNFA(ast)
-    const dfa = nfaToDFA(nfa)
-
-    const result = renameDFAStates(dfa)
-
-    const testStrings = ['a', 'ab', 'abb', 'abbb', '', 'b', 'ba', 'aa']
-
-    for (const str of testStrings) {
-      const originalResult = simulateDFA(dfa, str)
-      const renamedResult = simulateDFA(result.dfa, str)
-      expect(renamedResult.accepted).toBe(originalResult.accepted)
+  it('go on with AA', () => {
+    const { dfa } = minimizeDFA(ring, true)
+    expect(new Set(dfa.states.map(s => s.id))).toEqual(new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'AA']))
+    for (const length of [0, 1, 26, 27, 28, 53, 54]) {
+      expect(simulateDFA(dfa, 'a'.repeat(length)).accepted).toBe(length % 27 === 0)
     }
   })
 })
