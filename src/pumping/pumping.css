@@ -1,0 +1,191 @@
+.pumping h1 {
+  font: 400 20px/1.4 var(--text);
+}
+
+.pumping-languages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pumping-languages label,
+.pumping-times label {
+  position: relative;
+  cursor: pointer;
+}
+
+.pumping-languages input,
+.pumping-times input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pumping-languages label > span {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  height: 100%;
+  padding: 0 0 12px;
+  border-bottom: 4px solid var(--rule);
+}
+
+.pumping-languages label:hover > span {
+  border-bottom-color: var(--quiet);
+}
+
+.pumping-languages input:checked + span {
+  border-bottom-color: var(--ink);
+}
+
+.pumping-languages input:focus-visible + span,
+.pumping-times input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.pumping-name {
+  font: 400 24px/1.6 var(--display);
+}
+
+.pumping-first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding-top: 4px;
+}
+
+.powers,
+.turns .powers .letters {
+  white-space: nowrap;
+}
+
+.powers sup {
+  margin: 0 3px 0 1px;
+  font-size: 0.7em;
+  line-height: 1;
+}
+
+.turns {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turns li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  font-size: 19px;
+}
+
+.turns li > div {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.turns .letters {
+  white-space: normal;
+}
+
+.turns .letter-field > label {
+  color: var(--ink);
+}
+
+.pumping-wrong {
+  min-height: 1.5em;
+  margin: 6px 0 10px;
+  font-weight: 600;
+}
+
+.pumping-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pumping-times span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.pumping-times label:hover span {
+  background: var(--shade);
+}
+
+.pumping-times input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.strip {
+  overflow-x: auto;
+  container-type: inline-size;
+  scrollbar-width: thin;
+}
+
+.strip > div {
+  --cell: clamp(20px, (100cqw - 40px) / var(--letters), 46px);
+
+  display: flex;
+  width: max-content;
+  padding: 4px 0 8px;
+  font-size: calc((var(--cell) - 2px) / 1.247);
+  line-height: 1;
+}
+
+.strip-part {
+  display: grid;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns var(--move) var(--ease),
+    opacity var(--move) var(--ease);
+}
+
+.strip-part[data-gone] {
+  grid-template-columns: 0fr;
+  opacity: 0;
+}
+
+.strip-part > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.strip-part .letters {
+  white-space: nowrap;
+}
+
+.strip-name {
+  display: block;
+  margin: 8px 3px 0;
+  padding-top: 6px;
+  border-top: 5px solid var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .pumping-languages,
+  .turns li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .turns li {
+    font-size: 18px;
+  }
+}
