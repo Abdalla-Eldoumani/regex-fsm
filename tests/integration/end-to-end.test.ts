@@ -56,13 +56,7 @@ describe('end-to-end integration', () => {
       })
     })
 
-    // Regression for the 03-01 parse fix: + between operands is union (course
-    // PDF Def 3.9), so the + at c+d binds as union, not closure on c.
-    // (a|b)*c+d?e = union((a|b)*c, d?e). Hand-derived language:
-    //   left  arm L((a|b)*c) = any string of a's and b's ending in a single c
-    //   right arm L(d?e)     = {e, de}
-    // The old expectations assumed c+ was positive closure followed by d?e and
-    // are now WRONG: ce/cde/cccde/ace/bcde/aabccde are in NEITHER arm, so they reject.
+    // The + has d after it, so it's an or: (a|b)*c on one side and d?e on the other.
     it('handles all regex operators in single pattern: union((a|b)*c, d?e)', () => {
       const regex = '(a|b)*c+d?e'
 
@@ -71,16 +65,14 @@ describe('end-to-end integration', () => {
       const dfa = nfaToDFA(nfa)
 
       const testCases = [
-        // left arm: (a|b)* then a final c
         { input: 'c', expected: true },
         { input: 'ac', expected: true },
         { input: 'bc', expected: true },
         { input: 'aabc', expected: true },
         { input: 'abababc', expected: true },
-        // right arm: d?e
         { input: 'e', expected: true },
         { input: 'de', expected: true },
-        // in neither arm (these were the old misparse's accepts)
+        // in neither
         { input: 'ce', expected: false },
         { input: 'cde', expected: false },
         { input: 'cccde', expected: false },
@@ -163,11 +155,7 @@ describe('end-to-end integration', () => {
   })
 
   describe('real-world patterns', () => {
-    // Regression for the 03-01 parse fix: a+b+c+ is parsed with each interior +
-    // (a+b, b+c) as union and only the trailing c+ as positive closure, giving
-    // union(union(a, b), plus(c)) = {a} ∪ {b} ∪ {one-or-more c}. The old name
-    // "username pattern" assumed concat(plus a, plus b, plus c); that reading is
-    // gone, so abc and aaabbbccc now reject.
+    // Only the last + is a repeat, so this is a, or b, or one or more c's.
     it('a+b+c+ is union(a, b, one-or-more c): accepts a, b, c, ccc; rejects abc', () => {
       const regex = 'a+b+c+'
       const nfa = buildNFA(parse(regex))
@@ -427,9 +415,7 @@ describe('end-to-end integration', () => {
       { pattern: 'a?', accept: ['', 'a'], reject: ['aa', 'b'] },
       { pattern: '(ab)*', accept: ['', 'ab', 'abab'], reject: ['a', 'aba'] },
       { pattern: '(a|b)*', accept: ['', 'a', 'b', 'ab', 'ba'], reject: ['c'] },
-      // 03-01 parse fix: a+b+ = union(a, plus(b)) = {a} ∪ {one-or-more b}.
-      // a alone matches the left arm; b, bb, bbb match the right. The old
-      // concat(plus a, plus b) accepts ['ab','aab','abb','aaabbb'] which is now WRONG.
+      // This is a, or one or more b's.
       { pattern: 'a+b+', accept: ['a', 'b', 'bb', 'bbb'], reject: ['', 'ab', 'aab', 'abb', 'aaabbb'] },
       { pattern: '(a|b)*abb', accept: ['abb', 'aabb', 'babb'], reject: ['ab', 'aba'] },
     ]
