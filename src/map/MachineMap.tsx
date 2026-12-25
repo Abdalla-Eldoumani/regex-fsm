@@ -131,6 +131,7 @@ function StationMark({ s, name, here, picked, ring, onPick }: { s: Station; name
   }
   return (
     <g className="map-station" style={{ transform: `translate(${s.x}px, ${s.y}px)` }} data-here={here ? '' : undefined} data-picked={picked ? '' : undefined} data-dead={s.dead ? '' : undefined} {...pick}>
+      {onPick && <circle r={s.r + 11} className="map-reach" />}
       {ring && <circle r={s.r + 5} className="map-ring" />}
       <circle r={s.r} className="map-disc" strokeWidth={s.r > 18 ? 3 : 2.5} />
       <text dy="0.35em" fontSize={size}>{name}</text>
