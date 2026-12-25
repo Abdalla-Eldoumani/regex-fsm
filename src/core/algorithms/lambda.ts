@@ -19,3 +19,9 @@ export function lambdaClosure(nfa: NFA, stateIds: string[]): Set<string> {
 
   return result
 }
+
+/** Where `symbol` leads from these states, before any λ-moves. */
+export function move(nfa: NFA, stateIds: Iterable<string>, symbol: string): Set<string> {
+  const from = new Set(stateIds)
+  return new Set(nfa.transitions.filter(t => from.has(t.from) && t.symbol === symbol).map(t => t.to))
+}
