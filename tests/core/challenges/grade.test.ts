@@ -14,7 +14,7 @@ const wrong = (counterexample: string, acceptedBy: 'student' | 'reference'): Gra
 // Edges are written the way they're drawn: a state, the label on the arrow, a state.
 function drawn(accept: string[], ...edges: Array<[string, string, string]>): Automaton {
   const transitions = edges.flatMap(([from, label, to]) =>
-    label.split(', ').map(letter => ({ from, to, symbol: letter === 'λ' ? null : letter }))
+    label.split(/[ ,]+/).map(letter => ({ from, to, symbol: letter === 'λ' ? null : letter }))
   )
   return {
     states: [...new Set([...edges.flatMap(([from, , to]) => [from, to]), ...accept])].map(id => ({ id })),
