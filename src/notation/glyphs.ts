@@ -1,7 +1,4 @@
-// Only union and empty-string differ between course and textbook notation.
-// All other symbols used in this course are mode-invariant: empty language '∅',
-// alphabet 'Σ', accepting set 'A', Kleene star '*', positive closure '+', optional '?'.
-// Those are deliberately excluded from this flip map so they cannot be toggled accidentally.
+// The two signs the course and most textbooks write differently.
 
 export type NotationMode = 'course' | 'textbook'
 
