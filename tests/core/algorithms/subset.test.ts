@@ -192,9 +192,7 @@ describe('subset construction', () => {
       expect(dfa.alphabet).toEqual(new Set(['a', 'b']))
     })
 
-    // 03-01 parse fix: a*b+c? = union(a*b, c?) (the + at b+c is union). The DFA
-    // must accept exactly L(a*b) ∪ {λ, c}: empty and c via the optional arm, a*b
-    // via the left arm; a lone "a" or an a*b chased by c is in neither arm.
+    // The + has c after it, so it's an or: a*b on one side and c? on the other.
     it('converts a*b+c? = union(a*b, c?) to DFA: accepts empty, b, c, ab; rejects a, abc', () => {
       const ast = parse('a*b+c?')
       const nfa = buildNFA(ast)
@@ -209,8 +207,7 @@ describe('subset construction', () => {
       reject.forEach(s => expect(simulateDFA(dfa, s).accepted).toBe(false))
     })
 
-    // 03-01 parse fix: (a+b)*c = (a|b)*c (the + inside the group is union), so the
-    // DFA accepts any string of a's and b's followed by exactly one trailing c.
+    // (a+b) is a choice, so this is any a's and b's and then one c.
     it('converts (a+b)*c = (a|b)*c to DFA: accepts c, ac, bac; rejects empty, ab', () => {
       const ast = parse('(a+b)*c')
       const nfa = buildNFA(ast)
@@ -485,7 +482,6 @@ describe('subset construction', () => {
       const bare = nfaToDFA(nfa)
       const { dfa } = nfaToDFAWithCorrespondence(nfa)
 
-      // same state ids
       const bareIds = bare.states.map(s => s.id).sort()
       const wrapIds = dfa.states.map(s => s.id).sort()
       expect(wrapIds).toEqual(bareIds)
@@ -512,14 +508,11 @@ describe('subset construction', () => {
       const startId = dfa.startState
       const subset = nfaStateSets.get(startId)!
 
-      // sanity cross-check: the id is set notation {q0,...}; parse it and compare
-      // (permitted in tests per the research notes -- forbidden in view code)
       const parsed = startId.slice(1, -1).split(',').filter(s => s.length > 0).sort()
       expect(subset.slice().sort()).toEqual(parsed)
     })
 
     it('trap state maps to empty array', () => {
-      // using custom alphabet ensures a trap state is produced
       const ast = parse('a')
       const nfa = buildNFA(ast)
       const customAlpha = new Set(['a', 'b'])
@@ -552,10 +545,8 @@ describe('subset construction', () => {
       expect(dfa.startState).toBe(bare.startState)
     })
 
-    it('preserves SAFETY-01 cap: too-large NFA still throws TooLargeError', () => {
-      // Build the 2^9=512-state blow-up NFA directly (same construction as bounds.test.ts).
-      // The correspondence wrapper must not suppress the TooLargeError; it must fire on
-      // the same path as the bare nfaToDFA.
+    it('stops when there would be too many states', () => {
+      // This one needs 2^9 states, twice the limit.
       const n = 9
       const states = Array.from({ length: n + 1 }, (_, i) => ({ id: `q${i}` }))
       const transitions: import('@/core/automata/types').Transition[] = [
