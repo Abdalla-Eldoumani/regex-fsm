@@ -1,0 +1,86 @@
+/* Room for the map to grow, so the letters under it hold still while you pick them. */
+.board .map {
+  display: grid;
+  align-items: center;
+  min-height: 330px;
+}
+
+.board-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-height: 48px;
+  margin-top: 18px;
+  font-size: 19px;
+}
+
+.board-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-letters button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.board-letters button[aria-pressed='true'] {
+  background: var(--line);
+  color: #fff;
+}
+
+.board-line .button {
+  font-size: 17px;
+}
+
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  margin-left: auto;
+  font-size: 17px;
+}
+
+.board-tools button:not(.button) {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.board-tools button:not(.button):hover:enabled {
+  text-decoration-thickness: 3px;
+}
+
+.board-tools button:not(.button):disabled {
+  color: var(--quiet);
+  text-decoration: none;
+  cursor: default;
+}
+
+@media (max-width: 700px) {
+  .board .map {
+    min-height: 210px;
+  }
+
+  .board-tools {
+    gap: 0 14px;
+    margin-left: 0;
+  }
+}
