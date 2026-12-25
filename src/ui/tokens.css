@@ -1,0 +1,92 @@
+/* The page is ink on white. The only colours are the letters, so a colour always
+   means a letter. */
+:root {
+  --ink: #13233a;
+  --quiet: #53617a;
+  --rule: #c5cfdb;
+  --mist: #eef2f6;
+  --shade: #dde5ee;
+  --paper: #ffffff;
+
+  --display: 'Hammersmith One', 'Gill Sans', 'Trebuchet MS', sans-serif;
+  --text: 'Cabin Variable', 'Gill Sans', 'Trebuchet MS', sans-serif;
+
+  --quick: 140ms;
+  --move: 420ms;
+  --ease: cubic-bezier(0.4, 0.1, 0.2, 1);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.5 var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Focus looks like an accepting state: a second ring around the thing. */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--shade);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
