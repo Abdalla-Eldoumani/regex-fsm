@@ -17,11 +17,7 @@ export interface Kind {
 const any = (letters: string[]) => `(${letters.join(' + ')})`
 
 function without(build: (word: string, letters: Set<string>) => { dfa: DFA }) {
-  return (letters: string[], word: string) => {
-    const regex = nfaToRegex(build(word, new Set(letters)).dfa).regex
-    if (regex === null) throw new Error('No string fits that.')
-    return regex
-  }
+  return (letters: string[], word: string) => nfaToRegex(build(word, new Set(letters)).dfa).regex
 }
 
 function parity(odd: boolean) {
