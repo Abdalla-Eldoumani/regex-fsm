@@ -207,12 +207,9 @@ describe('ASU direct regex-to-DFA construction', () => {
     expect(simulateDFA(dfa, 'a').accepted).toBe(false)
   })
 
-  describe('independent-call state numbering regression', () => {
-    // The construction once kept its node-id counter at module scope and reset it
-    // on entry. That made two constructions share mutable state: any path that ran
-    // between the reset and the allocation would leak ids across calls. A
-    // closure-local generator gives each call its own counter, so two independent
-    // calls on the same input produce identical numbering.
+  describe('two calls in a row', () => {
+    // The node numbers once came from a counter shared by every call, so a second call could
+    // start where the first one stopped.
     it('two independent calls on the same regex produce identical state ids', () => {
       const ast = parse('(a+b)*abb')
       const alphabet = new Set(['a', 'b'])
@@ -223,8 +220,6 @@ describe('ASU direct regex-to-DFA construction', () => {
       expect(second.dfa.states.map(s => s.id)).toEqual(first.dfa.states.map(s => s.id))
       expect(second.dfa.startState).toEqual(first.dfa.startState)
       expect(second.dfa.acceptStates).toEqual(first.dfa.acceptStates)
-      // followpos is keyed by internal node id, so identical keys confirm the id
-      // allocation did not drift between the two calls.
       expect([...second.followpos.keys()]).toEqual([...first.followpos.keys()])
     })
   })
