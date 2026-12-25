@@ -81,7 +81,7 @@ export function build(text: string, method: Method, alphabet: ReadonlySet<string
 }
 
 // A merged state is called by the names of the states in it, while that still fits.
-function mergedNames(smallest: DFA, groups: ReadonlyMap<string, readonly string[]>, names: ReadonlyMap<string, string>): Map<string, string> {
+export function mergedNames(smallest: DFA, groups: ReadonlyMap<string, readonly string[]>, names: ReadonlyMap<string, string>): Map<string, string> {
   return new Map(smallest.states.map(({ id }) => {
     const members = (groups.get(id) ?? []).map(m => names.get(m) ?? m).sort()
     const joined = members.join('')
@@ -89,7 +89,7 @@ function mergedNames(smallest: DFA, groups: ReadonlyMap<string, readonly string[
   }))
 }
 
-function lettersOf(node: RegexNode, into = new Set<string>()): Set<string> {
+export function lettersOf(node: RegexNode, into = new Set<string>()): Set<string> {
   if (node.type === 'symbol') into.add(node.value)
   if ('left' in node) {
     lettersOf(node.left, into)
