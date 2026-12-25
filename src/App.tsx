@@ -1,5 +1,5 @@
 import { lazy, type JSX } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import BuildPage from '@/build/BuildPage'
 import { Shell } from '@/ui/Shell'
 
@@ -22,6 +22,8 @@ export default function App(): JSX.Element {
         <Route path="closure" element={<Combine />} />
         <Route path="n2r" element={<BackToRegex />} />
         <Route path="pumping" element={<Pumping />} />
+        {/* The run used to be a page of its own, and there are links to it. */}
+        <Route path="simulate" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
