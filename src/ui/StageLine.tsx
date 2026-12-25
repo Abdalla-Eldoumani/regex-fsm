@@ -15,13 +15,15 @@ interface Props {
   onPlay: (playing: boolean) => void
   // What the slider says out loud at this step.
   valueText: string
+  // What the button says at the last stop.
+  again?: string
 }
 
 const BEAT = 900
 
 // The steps of a construction as one line. The stops are the finished machines, spaced
 // evenly, and the ticks between them are the steps.
-export function StageLine({ label, stops, value, onChange, playing, onPlay, valueText }: Props): JSX.Element {
+export function StageLine({ label, stops, value, onChange, playing, onPlay, valueText, again = 'Build it again' }: Props): JSX.Element {
   const track = useRef<HTMLDivElement>(null)
   const last = stops[stops.length - 1].at
   const legs = Math.max(stops.length - 1, 1)
@@ -80,7 +82,7 @@ export function StageLine({ label, stops, value, onChange, playing, onPlay, valu
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7" /></svg>
         </button>
         <button type="button" className="stage-line-play" onClick={() => { if (!playing && value >= last) onChange(0); onPlay(!playing) }}>
-          {playing ? 'Pause' : value >= last ? 'Build it again' : 'Play'}
+          {playing ? 'Pause' : value >= last ? again : 'Play'}
         </button>
         <button type="button" onClick={() => go(value + 1)} disabled={value === last} aria-label="Step forward">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7" /></svg>
