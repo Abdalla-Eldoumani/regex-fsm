@@ -9,8 +9,7 @@ import { nfaToDFA } from '@/core/algorithms/subset'
 describe('minimizeDFA', () => {
   describe('basic minimization', () => {
     it('should minimize a DFA with equivalent states', () => {
-      // DFA that accepts strings ending with 'a'
-      // States q0, q1 are equivalent non-accepting, q2, q3 are equivalent accepting
+      // Strings that end in a. q0 and q1 do the same, and so do q2 and q3.
       const dfa: DFA = {
         states: [
           { id: 'q0', label: 'q0' },
@@ -35,13 +34,11 @@ describe('minimizeDFA', () => {
 
       const result = minimizeDFA(dfa)
 
-      // Should have fewer states (q0,q1 merge and q2,q3 merge)
       expect(result.dfa.states.length).toBeLessThan(dfa.states.length)
       expect(result.dfa.states.length).toBe(2)
     })
 
     it('should not change an already minimal DFA', () => {
-      // Minimal DFA for 'a' - just 2 states
       const dfa: DFA = {
         states: [
           { id: 'q0', label: 'q0' },
@@ -96,7 +93,6 @@ describe('minimizeDFA', () => {
 
       const result = minimizeDFA(dfa)
 
-      // q2 should be removed
       expect(result.dfa.states.length).toBe(2)
       expect(result.dfa.states.find(s => s.id === 'q2')).toBeUndefined()
     })
@@ -146,14 +142,12 @@ describe('minimizeDFA', () => {
 
   describe('equivalence preservation', () => {
     it('minimized DFA should accept the same strings as original', () => {
-      // Build DFA for (a|b)*abb
       const ast = parse('(a|b)*abb')
       const nfa = buildNFA(ast)
       const dfa = nfaToDFA(nfa)
 
       const result = minimizeDFA(dfa)
 
-      // Test with various strings
       const testStrings = ['abb', 'aabb', 'babb', 'aababb', '', 'ab', 'a', 'b', 'ba']
 
       for (const str of testStrings) {
@@ -203,7 +197,6 @@ describe('minimizeDFA', () => {
 
       const result = minimizeDFA(dfa)
 
-      // Trap state should remain as a separate state
       expect(result.dfa.states.length).toBe(3)
     })
   })
@@ -226,14 +219,12 @@ describe('minimizeDFA', () => {
 
       const result = minimizeDFA(dfa)
 
-      // Check that mapping exists
       expect(result.stateMapping.size).toBe(2)
       expect(result.stateMapping.has('{q0}')).toBe(true)
       expect(result.stateMapping.has('{q1,q2}')).toBe(true)
     })
 
     it('should provide merged states info', () => {
-      // DFA with equivalent states that will be merged
       const dfa: DFA = {
         states: [
           { id: 'q0', label: 'q0' },
@@ -258,10 +249,8 @@ describe('minimizeDFA', () => {
 
       const result = minimizeDFA(dfa)
 
-      // Check merged states info
       expect(result.mergedStates.size).toBe(2)
 
-      // One partition should contain non-accepting states, other accepting
       const mergedArrays = Array.from(result.mergedStates.values())
       expect(mergedArrays.some(arr => arr.length === 2)).toBe(true)
     })
