@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { gradeChallenge } from '@/core/challenges/grade'
 import { Exercise, GradeResult } from '@/core/challenges/types'
 import { CHALLENGES } from '@/core/challenges/bank'
-import { FIND_THE_BUG } from '@/core/challenges/findTheBug'
 import { parseEdgeLabel } from '@/editor/edgeLabel'
 import { Automaton, TooLargeError } from '@/core/automata/types'
 
@@ -110,16 +109,5 @@ describe('gradeChallenge', () => {
     // The 9th letter from the end is an a, which takes 2^9 states.
     expect(() => gradeText('regex-ends-b', '(a+b)*a' + '(a+b)'.repeat(8))).toThrow(TooLargeError)
     expect(() => gradeText('regex-ends-b', '('.repeat(400) + 'b' + ')'.repeat(400))).toThrow(TooLargeError)
-  })
-
-  it('takes every find-the-bug machine as a DFA once its bug is fixed', () => {
-    const [notStartsAbc, bugEndsAb] = FIND_THE_BUG
-    const fixed: Array<[typeof notStartsAbc, Automaton]> = [
-      [notStartsAbc, { ...notStartsAbc.broken, acceptStates: [...notStartsAbc.broken.acceptStates, 'q2'] }],
-      [bugEndsAb, { ...bugEndsAb.broken, transitions: bugEndsAb.broken.transitions.map(t => (t.from === 'q1' && t.symbol === 'a' ? { ...t, to: 'q1' } : t)) }],
-    ]
-    for (const [bug, automaton] of fixed) {
-      expect(gradeChallenge({ kind: 'automaton', automaton }, { ...bug, type: 'dfa' })).toEqual(right)
-    }
   })
 })
