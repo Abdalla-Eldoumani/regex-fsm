@@ -1,0 +1,153 @@
+.edit-table-window {
+  overflow-x: auto;
+  margin: -6px -12px;
+  padding: 6px 12px 10px;
+  scrollbar-width: thin;
+}
+
+.edit-table table {
+  border-collapse: collapse;
+}
+
+.edit-table caption {
+  padding-bottom: 12px;
+  font-family: var(--display);
+  font-size: 22px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.edit-table th,
+.edit-table td {
+  padding: 7px 18px 7px 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 500;
+  text-align: left;
+}
+
+.edit-table thead > tr > * {
+  border-top: 0;
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+/* In line with what's typed under it. */
+.edit-table .edit-table-sign {
+  padding-left: 10px;
+}
+
+.edit-table tr[data-here] > * {
+  background: var(--shade);
+}
+
+.edit-table tr[data-here] > :first-child {
+  box-shadow: -12px 0 0 var(--shade);
+}
+
+.edit-table td input:not([type]),
+.edit-table-letters input:not([type]) {
+  width: 92px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  background: var(--mist);
+  font-weight: 600;
+}
+
+.edit-table td label {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.edit-table input[type] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.edit-table .edit-table-state {
+  width: 56px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.edit-table-state[data-accept] {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5.5px var(--ink);
+}
+
+.edit-table td button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.edit-table td button:disabled {
+  color: var(--rule);
+  cursor: default;
+}
+
+.edit-table svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.edit-table-notes {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+
+.edit-table-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 12px;
+}
+
+.edit-table-letters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+@media (max-width: 700px) {
+  .edit-table th,
+  .edit-table td {
+    padding-right: 6px;
+  }
+
+  .edit-table td input:not([type]) {
+    width: 62px;
+  }
+
+  .edit-table .edit-table-state {
+    width: 50px;
+  }
+
+  .edit-table td:last-child {
+    padding-right: 0;
+  }
+}
