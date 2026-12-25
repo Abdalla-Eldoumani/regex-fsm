@@ -1,0 +1,123 @@
+.letters {
+  white-space: nowrap;
+}
+
+.letters b,
+.letter-field-signs b {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.letters b {
+  width: 1.45em;
+  height: 1.45em;
+  margin-inline: 1px;
+  font-size: 0.86em;
+  vertical-align: 0.02em;
+}
+
+.letter-field {
+  --cell: 58px;
+  min-width: 0;
+}
+
+.letter-field[data-size='medium'] {
+  --cell: 44px;
+}
+
+.letter-field > label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--quiet);
+}
+
+.letter-field-window {
+  overflow-x: auto;
+  margin: -6px;
+  padding: 6px 6px 14px;
+  scrollbar-width: thin;
+}
+
+.letter-field-strip {
+  position: relative;
+  min-width: 100%;
+}
+
+.letter-field input {
+  display: block;
+  width: 100%;
+  height: calc(var(--cell) + 8px);
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  background: none;
+  color: transparent;
+  caret-color: var(--ink);
+  font-family: monospace;
+  font-size: calc(var(--cell) * 0.72);
+  /* One character is one cell wide, whatever the browser's monospace font is. */
+  letter-spacing: calc(var(--cell) - 1ch);
+}
+
+.letter-field input::placeholder {
+  color: var(--rule);
+  opacity: 1;
+}
+
+.letter-field input:focus-visible {
+  outline: none;
+  border-bottom-width: 6px;
+  margin-bottom: -3px;
+}
+
+.letter-field-signs {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--cell) + 5px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font: 400 calc(var(--cell) * 0.68) / 1 var(--display);
+}
+
+.letter-field-signs > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.letter-field-signs b {
+  width: calc(var(--cell) - 6px);
+  height: calc(var(--cell) - 6px);
+  padding-bottom: 0.08em;
+  font: 700 calc(var(--cell) * 0.58) / 1 var(--text);
+}
+
+.letter-field-signs > span[data-wrong] {
+  box-shadow: inset 0 -5px 0 var(--ink);
+}
+
+/* The piece being built, or as much of the string as a run has read. */
+.letter-field-signs > i {
+  position: absolute;
+  bottom: -11px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--ink);
+  transition:
+    left var(--move) var(--ease),
+    width var(--move) var(--ease);
+}
+
+@media (max-width: 700px) {
+  .letter-field,
+  .letter-field[data-size='medium'] {
+    --cell: 34px;
+  }
+}
