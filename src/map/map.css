@@ -1,6 +1,13 @@
 .map {
   overflow-x: auto;
   scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map {
+    scroll-behavior: auto;
+  }
 }
 
 .map svg {
