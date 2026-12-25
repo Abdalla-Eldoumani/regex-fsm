@@ -1,0 +1,107 @@
+.all-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.all h1 {
+  font: inherit;
+}
+
+.all-head p {
+  color: var(--quiet);
+}
+
+.all-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 56px;
+}
+
+.all-inputs [role='status']:first-of-type {
+  font-weight: 600;
+}
+
+.all-inputs .run {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 24px;
+  align-content: start;
+}
+
+.all-inputs .run-says {
+  grid-column: 1 / -1;
+}
+
+/* The run waits while a state is picked, so where it stopped would only confuse. */
+.all-inputs[data-picked] .run-says {
+  visibility: hidden;
+}
+
+.all-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.all-machines {
+  display: grid;
+  gap: 8px;
+  transition: opacity var(--quick) var(--ease);
+}
+
+.all-machines > * {
+  min-width: 0;
+}
+
+.all-machines[data-stale] {
+  opacity: 0.3;
+}
+
+.all-machines .tell {
+  max-width: none;
+}
+
+.all-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+/* The three starts line up. */
+.all-row .map svg {
+  margin-inline: 0;
+}
+
+.all-row header p {
+  color: var(--quiet);
+}
+
+.all-row header .all-answer {
+  min-height: 1.5em;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .all-inputs,
+  .all-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .all-machines {
+    gap: 20px;
+  }
+
+  .all-row {
+    gap: 10px;
+  }
+
+  .all-row header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+}
