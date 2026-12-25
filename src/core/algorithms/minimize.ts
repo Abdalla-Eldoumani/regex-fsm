@@ -1,5 +1,5 @@
-import { DFA, State, Transition } from '../automata/types'
-import { letterName, minimizeSteps } from '../steps/minimizeSteps'
+import { DFA } from '../automata/types'
+import { minimizeSteps } from '../steps/minimizeSteps'
 
 export interface MinimizationResult {
   dfa: DFA
@@ -23,52 +23,5 @@ export function minimizeDFA(dfa: DFA, useLetterNames: boolean = false): Minimiza
       removed > 0
         ? `Minimized DFA: ${dfa.states.length} → ${minimal.states.length} states (removed ${removed})`
         : `DFA was already minimal (${minimal.states.length} states)`,
-  }
-}
-
-export function renameDFAStates(dfa: DFA, useLetterNames: boolean = false): MinimizationResult {
-  const stateMapping = new Map<string, string>()
-  const mergedStates = new Map<string, string[]>()
-
-  const sortedStates = [...dfa.states].sort((a, b) => {
-    if (a.id === dfa.startState) return -1
-    if (b.id === dfa.startState) return 1
-    if (a.id === '∅') return 1
-    if (b.id === '∅') return -1
-    return a.id.localeCompare(b.id)
-  })
-
-  sortedStates.forEach((state, index) => {
-    const newName = state.id === '∅'
-      ? '∅'
-      : (useLetterNames ? letterName(index) : `q${index}`)
-    stateMapping.set(state.id, newName)
-    mergedStates.set(newName, [state.id])
-  })
-
-  const newStates: State[] = sortedStates.map(s => ({
-    id: stateMapping.get(s.id)!,
-    label: stateMapping.get(s.id)!
-  }))
-
-  const newTransitions: Transition[] = dfa.transitions.map(t => ({
-    from: stateMapping.get(t.from)!,
-    to: stateMapping.get(t.to)!,
-    symbol: t.symbol
-  }))
-
-  const renamedDFA: DFA = {
-    states: newStates,
-    transitions: newTransitions,
-    startState: stateMapping.get(dfa.startState)!,
-    acceptStates: dfa.acceptStates.map(s => stateMapping.get(s)!),
-    alphabet: dfa.alphabet
-  }
-
-  return {
-    dfa: renamedDFA,
-    stateMapping,
-    mergedStates,
-    description: `Renamed ${dfa.states.length} states`
   }
 }
