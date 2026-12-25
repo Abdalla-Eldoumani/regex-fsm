@@ -40,15 +40,39 @@ describe('productDFA', () => {
     expect(accepts(productDFA(build('aa*'), build('bb*'), 'intersection').dfa)).toEqual([])
   })
 
+  it('has a trap on the side that runs out of moves', () => {
+    const { dfa } = productDFA(ring('p', 1), { ...ring('q', 1), transitions: [{ from: 'q0', to: 'q0', symbol: 'b' }], alphabet: new Set('b') }, 'union')
+    expect(new Set(dfa.states.map(s => s.id))).toEqual(new Set(['(p0,q0)', '(p0,∅)', '(∅,q0)', '(∅,∅)']))
+  })
+
   it('has only the pairs that can be reached', () => {
     const { dfa } = productDFA(ring('p', 2, ['p0']), ring('q', 2, ['q0']), 'intersection')
     expect(dfa.states).toEqual([{ id: '(p0,q0)' }, { id: '(p1,q1)' }])
     expect(dfa.acceptStates).toEqual(['(p0,q0)'])
   })
 
-  it('adds one pair per step, outwards from the start pair', () => {
-    const { dfa, steps } = productDFA(ring('p', 2), ring('q', 3), 'union')
-    expect(steps.map(s => s.added && s.added.a + s.added.b)).toEqual([null, 'p1q1', 'p0q2', 'p1q0', 'p0q1', 'p1q2'])
+  it('adds one pair per step, the closest to the start first', () => {
+    const tree: DFA = {
+      states: ['r', 'x', 'y', 'xa', 'ya'].map(id => ({ id })),
+      transitions: [
+        { from: 'r', to: 'x', symbol: 'a' },
+        { from: 'r', to: 'y', symbol: 'b' },
+        { from: 'x', to: 'xa', symbol: 'a' },
+        { from: 'y', to: 'ya', symbol: 'a' },
+      ],
+      startState: 'r',
+      acceptStates: [],
+      alphabet: new Set('ab'),
+    }
+    const anything: DFA = {
+      states: [{ id: 'p' }],
+      transitions: [...'ab'].map(symbol => ({ from: 'p', to: 'p', symbol })),
+      startState: 'p',
+      acceptStates: ['p'],
+      alphabet: new Set('ab'),
+    }
+    const { dfa, steps } = productDFA(tree, anything, 'union')
+    expect(steps.map(s => s.added?.a)).toEqual([undefined, 'x', 'y', 'xa', '∅', 'ya'])
     expect(steps.map(s => s.states.length)).toEqual([1, 2, 3, 4, 5, 6])
     expect(steps[5].states).toEqual(dfa.states.map(s => s.id))
   })
