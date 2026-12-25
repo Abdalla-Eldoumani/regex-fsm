@@ -7,11 +7,8 @@ import { buildNFA } from '@/core/algorithms/thompson'
 import { parse } from '@/core/regex/parser'
 import { simulateDFA } from '@/core/algorithms/simulate'
 
-// A literal NFA whose determinization is exactly 2^n states: q0 self-loops on
-// a and b, then a chain q0 -a-> q1 -(a|b)-> q2 ... -> qn accepts the strings
-// whose nth-from-last symbol is 'a'. Built directly (not via regex) so the test
-// is a pure subset-construction blow-up. n=9 gives 512 DFA states, past the 256
-// cap. The subset construction must throw before finishing, never hang.
+// Whether the nth letter from the end is an a. The DFA has to remember the last n letters,
+// so it has 2^n states.
 function nthFromEndIsA(n: number): NFA {
   const states = Array.from({ length: n + 1 }, (_, i) => ({ id: `q${i}` }))
   const transitions = [
@@ -32,9 +29,6 @@ function nthFromEndIsA(n: number): NFA {
   }
 }
 
-// SAFETY-01. These tests pin the shared DoS bound. A small automaton must never
-// trip the cap (the existing exact-acceptance suite is the regression net); a
-// known 2^n blow-up must throw, never hang and never return a partial result.
 
 describe('TooLargeError', () => {
   it('carries the documented fields and a message naming the limit', () => {
@@ -113,7 +107,6 @@ describe('assertWithinBounds', () => {
   })
 
   it('throws a time-budget TooLargeError when the wall clock is exceeded', () => {
-    // A start time far in the past forces the elapsed check past the budget.
     const longAgo = now() - (BOUNDS.TIME_BUDGET_MS + 1000)
 
     expect(() => assertWithinBounds(10, BOUNDS.TIME_BUDGET_MS, longAgo)).toThrow(TooLargeError)
@@ -128,7 +121,7 @@ describe('assertWithinBounds', () => {
   })
 })
 
-describe('nfaToDFA bound (the additive cap)', () => {
+describe('nfaToDFA on a machine that would be too big', () => {
   it('throws TooLargeError on a 2^n blow-up instead of hanging', () => {
     const blowUp = nthFromEndIsA(9) // 512 DFA states uncapped
 
@@ -149,16 +142,10 @@ describe('nfaToDFA bound (the additive cap)', () => {
 
     expect(() => nfaToDFA(blowUp)).toThrow(TooLargeError)
 
-    // The cap stops construction just past 256 states; this is far below the
-    // 2000ms time budget. A generous ceiling proves "no hang" without being
-    // flaky on a slow CI box.
     expect(performance.now() - start).toBeLessThan(1000)
   })
 
   it('never fires below the cap: (a|b)*abb keeps its exact 5-state DFA', () => {
-    // 5 is the measured state count before this change. The cap is additive:
-    // it must not alter this value. If this number ever changes, the cap is
-    // not additive and subset.ts is wrong (do not edit this expectation).
     const dfa = nfaToDFA(buildNFA(parse('(a|b)*abb')))
 
     expect(dfa.states.length).toBe(5)
@@ -177,11 +164,7 @@ describe('nfaToDFA bound (the additive cap)', () => {
   })
 })
 
-describe('the cap is dormant for normal inputs (additive proof)', () => {
-  // A representative spread of small regexes. None determinizes near 256
-  // states, so none may throw and each DFA stays well under the cap. This is
-  // the explicit additive-property check that backs the full-suite regression
-  // net: it proves the guard does nothing on the inputs students actually use.
+describe('ordinary expressions never reach the limit', () => {
   const regexes = [
     'a',
     'ab',
