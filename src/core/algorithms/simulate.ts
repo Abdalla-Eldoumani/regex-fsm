@@ -1,5 +1,5 @@
 import { NFA, DFA } from '../automata/types'
-import { lambdaClosure } from './lambda'
+import { lambdaClosure, move } from './lambda'
 
 export interface SimulationStep {
   position: number
@@ -11,18 +11,6 @@ export interface SimulationStep {
 export interface SimulationResult {
   accepted: boolean
   steps: SimulationStep[]
-}
-
-function move(nfa: NFA, stateIds: Set<string>, symbol: string): Set<string> {
-  const result = new Set<string>()
-
-  for (const stateId of stateIds) {
-    nfa.transitions
-      .filter(t => t.from === stateId && t.symbol === symbol)
-      .forEach(t => result.add(t.to))
-  }
-
-  return result
 }
 
 export function simulateNFA(nfa: NFA, input: string): SimulationResult {
