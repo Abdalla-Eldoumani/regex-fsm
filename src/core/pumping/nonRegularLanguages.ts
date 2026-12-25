@@ -43,27 +43,18 @@ export const ww: NonRegularLanguage = {
   witness: (p: number): string => `${'a'.repeat(p)}b${'a'.repeat(p)}b`,
 }
 
-export const anbncn: NonRegularLanguage = {
-  id: 'an-bn-cn',
-  label: 'aⁿbⁿcⁿ',
-  definition: '{ aⁿbⁿcⁿ : n ≥ 0 }',
-  alphabet: new Set(['a', 'b', 'c']),
-  member: (s: string): boolean => {
-    const aCount = leadingRun(s, 'a', 0)
-    const bCount = leadingRun(s, 'b', aCount)
-    const cCount = leadingRun(s, 'c', aCount + bCount)
-    return (
-      aCount === bCount &&
-      bCount === cCount &&
-      aCount + bCount + cCount === s.length
-    )
-  },
-  witness: (p: number): string =>
-    `${'a'.repeat(p)}${'b'.repeat(p)}${'c'.repeat(p)}`,
+export const palindromes: NonRegularLanguage = {
+  id: 'palindromes',
+  label: 'the palindromes',
+  definition: '{ u : u = uᴿ, u ∈ Σ* }',
+  alphabet: new Set(['a', 'b']),
+  member: (s: string): boolean => s === [...s].reverse().join(''),
+  // The b marks the middle. Without it this is a run of a's again, and every cut keeps that.
+  witness: (p: number): string => `${'a'.repeat(p)}b${'a'.repeat(p)}`,
 }
 
 export const NONREGULAR_LANGUAGES: readonly NonRegularLanguage[] = [
   anbn,
   ww,
-  anbncn,
+  palindromes,
 ]
