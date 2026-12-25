@@ -14,3 +14,9 @@ export function fromLink<T>(read: (state: ShareState) => T | null): FromLink<T> 
   history.replaceState(null, '', location.pathname + location.search)
   return { held, broken: held === null }
 }
+
+// Pasting a link while its page is already open only changes the hash, so the page has to
+// be read again.
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#s=')) location.reload()
+})
