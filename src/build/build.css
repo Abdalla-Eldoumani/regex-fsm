@@ -1,0 +1,145 @@
+.build h1 {
+  margin-bottom: -12px;
+  font: 400 20px/1.4 var(--text);
+}
+
+.build-note {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.build-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  color: var(--quiet);
+}
+
+.build-help details[open] {
+  flex-basis: 100%;
+  color: var(--ink);
+}
+
+.build-help summary {
+  width: fit-content;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.build-help summary:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.sentence form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 8px 0 14px;
+  font-size: 20px;
+}
+
+.sentence input,
+.sentence select,
+.options input:not([type]) {
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--mist);
+  font-weight: 600;
+}
+
+.sentence .button {
+  font-size: 17px;
+}
+
+.options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 64px;
+  padding: 8px 0 14px;
+}
+
+.options fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options legend {
+  padding: 0;
+  color: var(--quiet);
+}
+
+.options fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.options input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.options > div > label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  color: var(--quiet);
+}
+
+.options input:not([type]) {
+  color: var(--ink);
+}
+
+.build-machine {
+  display: grid;
+  gap: inherit;
+  transition: opacity var(--quick) var(--ease);
+}
+
+.build-machine > * {
+  min-width: 0;
+}
+
+.build-machine[data-stale] {
+  opacity: 0.3;
+}
+
+.build-maps {
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  min-height: 330px;
+}
+
+.build-below {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 36px 56px;
+  padding-top: 14px;
+}
+
+.build-below > * {
+  min-width: 0;
+}
+
+.build-table {
+  overflow-x: auto;
+  margin-left: -12px;
+  padding-left: 12px;
+}
+
+@media (max-width: 700px) {
+  .build-maps {
+    min-height: 170px;
+  }
+}
