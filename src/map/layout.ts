@@ -1,5 +1,6 @@
 import type { Automaton } from '@/core/automata/types'
 import type { RegexNode } from '@/core/regex/ast'
+import { regexWidth, shorten } from './regexSign'
 
 // Where everything on the map goes.
 //
@@ -144,9 +145,18 @@ interface RowTrack {
 
 const ROW = { gap: 128, r: 21, pitch: 8, first: 52, between: 32, bend: 16, loop: 16 }
 
-export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapModel {
-  const { gap, r, pitch } = ROW
+// Long labels need the states further apart, so the gap can grow. A state that's in the
+// order and not in the machine leaves its place empty.
+export function rowLayout(machine: Automaton, order = rowOrder(machine), gap = ROW.gap): MapModel {
+  const { r, pitch } = ROW
   const at = new Map(order.map((id, i) => [id, i]))
+  const there = new Set(machine.states.map(s => s.id))
+  const nextDoor = (i: number) => order.findIndex((id, j) => j > i && there.has(id))
+  // A whole regex is cut to the room its line has.
+  const cut = (index: number, room: number) => {
+    const { symbol } = machine.transitions[index]
+    return symbol !== null && symbol.length > 1 ? shorten(symbol, room) : symbol
+  }
   const accepts = new Set(machine.acceptStates)
   const dead = deadState(machine)
   const stations = order.map((id, i): Station => ({
@@ -170,7 +180,7 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
     if (from === undefined || to === undefined) continue
     if (t.to === dead) intoDead.set(from, [...(intoDead.get(from) ?? []), t.index])
     else if (from === to) loops.set(from, [...(loops.get(from) ?? []), t.index])
-    else if (to === from + 1) next.set(from, [...(next.get(from) ?? []), t.index])
+    else if (to === nextDoor(from)) next.set(from, [...(next.get(from) ?? []), t.index])
     else {
       const side = to > from ? -1 : 1
       const key = `${t.symbol ?? ''}|${to}|${side}`
@@ -254,14 +264,14 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
   }
 
   for (const [from, indexes] of next) {
-    const [a, b] = [stations[from], stations[from + 1]]
+    const [a, b] = [stations[from], stations[nextDoor(from)]]
     indexes.forEach((index, i) => {
       const y = (i - (indexes.length - 1) / 2) * pitch
       add(index, `next ${from} ${index}`, [{ x: a.x, y }, { x: b.x, y }])
     })
     signs.push({
       x: (a.x + ringOf(a) + b.x - ringOf(b) - 10) / 2, y: 0,
-      symbols: indexes.map(i => machine.transitions[i].symbol), routes: indexes,
+      symbols: indexes.map(i => cut(i, b.x - ringOf(b) - a.x - ringOf(a) - 34)), routes: indexes,
     })
   }
 
@@ -289,9 +299,10 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
 
   for (const [state, indexes] of loops) {
     const tops = indexes.map((index, i) => loop(state, index, i))
+    const toNeighbour = Math.min(...stations.filter(s => there.has(s.id) && s !== stations[state]).map(s => Math.abs(s.x - stations[state].x)))
     signs.push({
       x: stations[state].x, y: round((tops[0] + tops[tops.length - 1]) / 2),
-      symbols: indexes.map(i => machine.transitions[i].symbol), routes: indexes,
+      symbols: indexes.map(i => cut(i, toNeighbour - 14)), routes: indexes,
     })
   }
 
@@ -323,6 +334,7 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
     const heading = side === 1 ? -1 : 1
     const near = side === 1 ? Math.min(...track.sources) : Math.max(...track.sources)
     let middle = 0
+    let room = 0
     track.symbols.forEach(({ routes: members }, line) => {
       const depth = track.offset + line * pitch
       // Leaving, deeper means further back; arriving, deeper means further on.
@@ -331,12 +343,15 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
         const leave = { x: stations[member.from].x - heading * fan(cornerKey(member.from, side, 'out'), track, line), y: 0 }
         const points = hop(leave, enter, side * depth)
         add(member.index, `${key} ${line}`, points)
-        if (member.from === near) middle = (points[1].x + points[2].x) / 2
+        if (member.from === near) {
+          middle = (points[1].x + points[2].x) / 2
+          room = Math.abs(enter.x - leave.x) - 60
+        }
       }
     })
     signs.push({
       x: round(middle), y: side * (track.offset + ((track.symbols.length - 1) * pitch) / 2),
-      symbols: track.symbols.map(s => s.symbol),
+      symbols: track.symbols.map(s => cut(s.routes[0].index, room)),
       routes: track.symbols.flatMap(s => s.routes.map(m => m.index)),
     })
   }
@@ -346,10 +361,12 @@ export function rowLayout(machine: Automaton, order = rowOrder(machine)): MapMod
   const bottom = extent.below + (extent.below > r ? 16 : RING) + 6
   const first = stations[0]
   const entry = first ? { from: { x: first.x - ringOf(first) - 44, y: 0 }, to: { x: first.x - ringOf(first), y: 0 } } : null
-  const left = (entry?.from.x ?? 0) - 4
+  const reach = (sign: Sign) => Math.max(...sign.symbols.map(s => regexWidth(s ?? ''))) / 2 + 4
+  const left = Math.min((entry?.from.x ?? 0) - 4, ...signs.map(sign => sign.x - reach(sign)))
+  const right = Math.max((stations[stations.length - 1]?.x ?? 0) + r + RING + 6, ...signs.map(sign => sign.x + reach(sign)))
   return {
-    gap, stations, routes, signs, entry,
-    box: { x: left, y: -top, width: (stations[stations.length - 1]?.x ?? 0) + r + RING + 6 - left, height: top + bottom },
+    gap, stations: stations.filter(s => there.has(s.id)), routes, signs, entry,
+    box: { x: left, y: -top, width: right - left, height: top + bottom },
   }
 }
 
