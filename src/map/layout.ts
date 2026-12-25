@@ -58,11 +58,14 @@ const RING = 5 // from the edge of an accepting state to its second ring
 
 const round = (n: number) => Math.round(n * 100) / 100
 
-// The state a run can never leave: it doesn't accept and every move comes back to it.
+// The state a run can never leave: it doesn't accept, and every letter comes back to it.
+// One that somebody hasn't drawn any moves from yet isn't dead.
 export function deadState(machine: Automaton): string | null {
   const accepts = new Set(machine.acceptStates)
   const leaves = new Set(machine.transitions.filter(t => t.from !== t.to).map(t => t.from))
-  const dead = machine.states.find(s => !accepts.has(s.id) && !leaves.has(s.id) && s.id !== machine.startState)
+  const loops = machine.transitions.filter(t => t.from === t.to).map(t => t.from)
+  const stays = (id: string) => loops.filter(from => from === id).length >= Math.max(machine.alphabet.size, 1)
+  const dead = machine.states.find(s => !accepts.has(s.id) && !leaves.has(s.id) && s.id !== machine.startState && stays(s.id))
   return dead?.id ?? null
 }
 
