@@ -1,0 +1,51 @@
+.keep h2 {
+  margin-bottom: 14px;
+}
+
+.keep-files,
+.keep ul {
+  margin-top: 12px;
+}
+
+.keep-files button,
+.keep li button {
+  min-height: 44px;
+  padding: 0;
+  margin-right: 16px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.keep-files button {
+  font-weight: 600;
+}
+
+.keep-files button:hover,
+.keep li button:hover {
+  text-decoration-thickness: 3px;
+}
+
+.keep-said {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+
+.keep ul {
+  padding: 0;
+  list-style: none;
+}
+
+.keep li {
+  display: flex;
+  justify-content: space-between;
+  max-width: 460px;
+  border-top: 1px solid var(--rule);
+}
+
+.keep li .keep-remove {
+  margin-right: 0;
+  color: var(--quiet);
+}
