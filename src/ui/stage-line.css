@@ -1,0 +1,199 @@
+.stage-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 48px;
+  align-items: start;
+}
+
+.stage-line-map {
+  position: relative;
+  height: 66px;
+  margin-inline: 14px;
+}
+
+/* The slider that keyboards and screen readers use. What you see is drawn over it. */
+.stage-line input {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-line-track {
+  position: relative;
+  height: 32px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.stage-line-rail {
+  position: absolute;
+  top: 13px;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+}
+
+.stage-line-rail[data-done] {
+  background: var(--ink);
+}
+
+.stage-line-track i {
+  position: absolute;
+  top: 22px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: var(--rule);
+}
+
+.stage-line-track i[data-done] {
+  background: var(--ink);
+}
+
+.stage-line-track b,
+.stage-line-track span {
+  position: absolute;
+  top: 16px;
+  border: 4px solid var(--rule);
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
+.stage-line-track b {
+  width: 18px;
+  height: 18px;
+}
+
+.stage-line-track b[data-done] {
+  border-color: var(--ink);
+}
+
+.stage-line-track span {
+  width: 28px;
+  height: 28px;
+  border: 7px solid var(--ink);
+  box-shadow: 0 0 0 3px #fff;
+  cursor: grab;
+}
+
+.stage-line-track:active span {
+  cursor: grabbing;
+}
+
+.stage-line input:focus-visible + .stage-line-track span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.stage-line ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-line li {
+  position: absolute;
+  top: 30px;
+  transform: translateX(-50%);
+}
+
+.stage-line li[data-end='first'] {
+  transform: translateX(-9px);
+}
+
+.stage-line li[data-end='last'] {
+  transform: translateX(calc(-100% + 9px));
+}
+
+.stage-line li button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-line li button[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.stage-line li button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.stage-line-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.stage-line-controls button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.stage-line-controls button[aria-label] {
+  width: 44px;
+  padding: 0;
+}
+
+.stage-line-controls button:hover:enabled {
+  background: var(--shade);
+}
+
+.stage-line-controls .stage-line-play {
+  min-width: 136px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.stage-line-controls .stage-line-play:hover:enabled {
+  background: #2a3f5e;
+}
+
+.stage-line-controls button:disabled {
+  border-color: var(--rule);
+  color: var(--rule);
+  cursor: default;
+}
+
+.stage-line-controls svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 900px) {
+  .stage-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .stage-line li button {
+    font-size: 15px;
+  }
+}
