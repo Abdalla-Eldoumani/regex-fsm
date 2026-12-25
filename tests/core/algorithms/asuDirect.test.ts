@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { asuDirectDFA } from '@/core/algorithms/asuDirect'
 import { parse } from '@/core/regex/parser'
 import { simulateDFA } from '@/core/algorithms/simulate'
 import { buildNFA } from '@/core/algorithms/thompson'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import { isDeterministic } from '@/core/automata/dfa'
+import { BOUNDS } from '@/core/automata/types'
 
 describe('ASU direct regex-to-DFA construction', () => {
   describe('basic patterns', () => {
@@ -165,6 +166,45 @@ describe('ASU direct regex-to-DFA construction', () => {
         expect(trapSelfLoops.length).toBe(dfa.alphabet.size)
       }
     })
+  })
+
+  describe('limits', () => {
+    it('refuses to build more states than the page can draw', () => {
+      // The 12th letter from the end is an a, which takes 2^12 states.
+      const ast = parse('(a+b)*a' + '(a+b)'.repeat(11))
+      expect(() => asuDirectDFA(ast, new Set(['a', 'b']))).toThrow(
+        expect.objectContaining({ name: 'TooLargeError', reason: 'state-cap', limit: BOUNDS.MAX_DFA_STATES })
+      )
+    })
+
+    it('still builds a machine that fits', () => {
+      const ast = parse('(a+b)*a' + '(a+b)'.repeat(7))
+      expect(asuDirectDFA(ast, new Set(['a', 'b'])).dfa.states).toHaveLength(256)
+    })
+
+    it.each([
+      ['a long expression', Array(1500).fill('a').join('+')],
+      ['nested stars', '('.repeat(100) + Array(100).fill('a').join('+') + ')*'.repeat(100)],
+    ])('counts the time before the first state too: %s', (_name, text) => {
+      const ast = parse(text)
+      // This clock moves 1 ms each time it's read. Both machines are tiny, so reading it
+      // only between states would never use up the budget.
+      let now = 0
+      const clock = vi.spyOn(performance, 'now').mockImplementation(() => now++)
+      try {
+        expect(() => asuDirectDFA(ast, new Set(['a']))).toThrow(
+          expect.objectContaining({ name: 'TooLargeError', reason: 'time-budget' })
+        )
+      } finally {
+        clock.mockRestore()
+      }
+    })
+  })
+
+  it('gives the empty language a machine that accepts nothing', () => {
+    const { dfa } = asuDirectDFA(parse('∅ + a∅'), new Set(['a']))
+    expect(dfa.acceptStates).toEqual([])
+    expect(simulateDFA(dfa, 'a').accepted).toBe(false)
   })
 
   describe('independent-call state numbering regression', () => {
