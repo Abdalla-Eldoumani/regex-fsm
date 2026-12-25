@@ -1,4 +1,5 @@
 import { Token } from './ast'
+import { RegexSyntaxError } from './error'
 
 export function tokenize(input: string): Token[] {
   const tokens: Token[] = []
@@ -7,12 +8,15 @@ export function tokenize(input: string): Token[] {
   while (pos < input.length) {
     const char = input[pos]
 
-    if (char === ' ' || char === '\t' || char === '\n' || char === '\r') {
+    if (/\s/.test(char)) {
       pos++
       continue
     }
 
-    if (char === '\\' && pos + 1 < input.length) {
+    if (char === '\\') {
+      if (pos + 1 === input.length) {
+        throw new RegexSyntaxError("There's nothing after this \\.", pos)
+      }
       tokens.push({ type: 'SYMBOL', value: input[pos + 1], pos })
       pos += 2
       continue
@@ -20,6 +24,12 @@ export function tokenize(input: string): Token[] {
 
     if (char === 'ε' || char === 'λ') {
       tokens.push({ type: 'EPSILON', pos })
+      pos++
+      continue
+    }
+
+    if (char === '∅') {
+      tokens.push({ type: 'EMPTYSET', pos })
       pos++
       continue
     }
@@ -55,10 +65,8 @@ export function tokenize(input: string): Token[] {
     }
 
     if (char === '+') {
-      // `+` is overloaded in this course: infix union (a + b) and postfix
-      // positive closure (a+). The lexer cannot tell them apart from a local
-      // window, so it emits one neutral PLUS token and the parser decides by
-      // grammar position (union when an operand follows, closure otherwise).
+      // Union (a + b) and closure (a+) share this sign. The parser tells them
+      // apart by what comes next.
       tokens.push({ type: 'PLUS', pos })
       pos++
       continue
@@ -70,7 +78,8 @@ export function tokenize(input: string): Token[] {
       continue
     }
 
-    throw new Error(`Invalid character '${char}' at position ${pos}`)
+    const shown = String.fromCodePoint(input.codePointAt(pos)!)
+    throw new RegexSyntaxError(`${shown} isn't a letter or a digit. Type \\${shown} to use it as one.`, pos)
   }
 
   tokens.push({ type: 'EOF', pos })
