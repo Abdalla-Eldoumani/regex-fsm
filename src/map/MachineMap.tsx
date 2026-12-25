@@ -1,7 +1,8 @@
 import type { CSSProperties, JSX } from 'react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { DEAD, INK, WALK, type LineColours } from './lines'
 import type { MapModel, Route, Sign, Station } from './layout'
+import { LETTER, PLATE, regexCells, regexWidth } from './regexSign'
 import './map.css'
 
 export interface Shown {
@@ -32,6 +33,8 @@ interface Props {
   maxScale?: number
   onPick?: (id: string) => void
   picked?: readonly string[]
+  // States that can't be picked.
+  still?: readonly string[]
 }
 
 const LINE = 6
@@ -39,9 +42,10 @@ const HEAD = 'M0 0L-13 -8L-10 0L-13 8Z'
 const SMALL_HEAD = 'M0 0L-9 -5L-7 0L-9 5Z'
 const GROUP_SHADES = ['#e6ecf2', '#d3dde7', '#eff3f6', '#c2cfdc']
 const ZONE_TOP = 28
+const EDGE = 40
 
 export function MachineMap({
-  model, colours, names, label, lambda, shown, planned = false, here = [], riding = [], beat, about, groupOf, hideDead = false, maxScale = 1.5, onPick, picked = [],
+  model, colours, names, label, lambda, shown, planned = false, here = [], riding = [], beat, about, groupOf, hideDead = false, maxScale = 1.5, onPick, picked = [], still = [],
 }: Props): JSX.Element {
   const id = useId()
   const dead = model.stations.find(s => s.dead)?.id
@@ -60,8 +64,18 @@ export function MachineMap({
   const { box, entry } = model
   const finished = !shown || (shown.stations.size >= model.stations.length && shown.routes.size >= model.routes.length)
 
+  // On a narrow screen the map is wider than its box, so the box follows the run.
+  const scroller = useRef<HTMLDivElement>(null)
+  const front = Math.max(...model.stations.filter(s => here.includes(s.id)).map(s => (s.x - box.x) / box.width))
+  useEffect(() => {
+    const { scrollWidth = 0, clientWidth = 0, scrollLeft = 0 } = scroller.current ?? {}
+    const x = front * scrollWidth
+    if (scrollWidth <= clientWidth || !Number.isFinite(x)) return
+    if (x < scrollLeft + EDGE || x > scrollLeft + clientWidth - EDGE) scroller.current?.scrollTo({ left: x - clientWidth / 2 })
+  }, [front])
+
   return (
-    <div className="map" style={{ '--map-width': `${box.width * maxScale}px`, '--map-least': `${box.width * 0.68}px` } as CSSProperties}>
+    <div ref={scroller} className="map" style={{ '--map-width': `${box.width * maxScale}px`, '--map-least': `${box.width * 0.68}px` } as CSSProperties}>
       <svg role={onPick ? 'group' : 'img'} aria-labelledby={id} viewBox={`${box.x} ${groupOf ? box.y - ZONE_TOP : box.y} ${box.width + (groupOf ? 40 : 0)} ${groupOf ? box.height + ZONE_TOP : box.height}`}>
         <title id={id}>{label}</title>
         {groupOf && <Zones model={model} groupOf={groupOf} />}
@@ -106,7 +120,7 @@ export function MachineMap({
         {model.stations.filter(visible).map(s => (
           <StationMark
             key={s.id} s={s} name={names.get(s.id) ?? s.id} here={here.includes(s.id)} picked={picked.includes(s.id)}
-            ring={s.accept && finished} onPick={onPick}
+            ring={s.accept && finished} onPick={still.includes(s.id) ? undefined : onPick}
           />
         ))}
       </svg>
@@ -156,6 +170,20 @@ function SignMark({ sign, colours, lambda, size: r, drawn, faded }: SignProps): 
       <g className="map-sign" data-faded={faded} transform={`translate(${sign.x} ${sign.y})`}>
         <circle r={8} fill="#fff" />
         <text dy="0.36em" fontSize={14} fill={WALK}>{lambda}</text>
+      </g>
+    )
+  }
+  if (symbols.length === 1 && symbols[0]!.length > 1) {
+    const width = regexWidth(symbols[0]!)
+    return (
+      <g className="map-sign" data-faded={faded} transform={`translate(${sign.x} ${sign.y})`}>
+        <rect x={-width / 2} y={-PLATE / 2} width={width} height={PLATE} rx={PLATE / 2} fill="#fff" />
+        {regexCells(symbols[0]!).map(({ char, x, letter }, i) => letter ? (
+          <g key={i} transform={`translate(${x} 0)`}>
+            <circle r={LETTER} fill={colours.get(char) ?? INK} />
+            <text dy="0.33em" fontSize={LETTER * 1.4} fill="#fff">{char}</text>
+          </g>
+        ) : <text key={i} x={x} dy="0.34em" fontSize={17} fill={INK}>{char}</text>)}
       </g>
     )
   }
