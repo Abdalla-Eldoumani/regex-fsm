@@ -27,21 +27,15 @@ export interface DFA {
 
 export type Automaton = NFA | DFA
 
-// SAFETY-01. Subset construction and Brzozowski are exponential in the worst
-// case; the parser recurses with input nesting. Untrusted or hand-built input
-// can therefore hang or overflow the tab. TooLargeError is the single shared
-// signal raised when a bounded construction crosses a hard limit, so the caller
-// can show one "too large to render" message instead of returning a wrong,
-// truncated automaton. A partial result presented as complete is worse than
-// none (automata-correctness invariant 8).
+// A DFA can take 2^n states for an NFA with n, so every construction has a limit. Half a
+// machine that looks finished would be worse than none, so it throws.
 export class TooLargeError extends Error {
   readonly kind = 'too-large' as const
 
   constructor(
     public readonly reason: 'state-cap' | 'time-budget' | 'parser-depth',
     public readonly limit: number,
-    // Describes the partial work reached before stopping. Never a usable
-    // automaton, only a count to put in the message.
+    /** How far it got. */
     public readonly partial?: { states: number }
   ) {
     super(
@@ -55,10 +49,7 @@ export class TooLargeError extends Error {
   }
 }
 
-// The hard limits. MAX_DFA_STATES is the locked EDGE_CASES product decision
-// (256 DFA states). TIME_BUDGET_MS and MAX_PARSE_DEPTH are tuned to trip a real
-// blow-up fast while clearing every existing test by a wide margin. Frozen so a
-// caller cannot silently widen the DoS bound at runtime.
+// Nobody can read a drawing with more than 256 states anyway.
 export const BOUNDS = Object.freeze({
   MAX_DFA_STATES: 256,
   TIME_BUDGET_MS: 2000,
