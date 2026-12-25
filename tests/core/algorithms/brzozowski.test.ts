@@ -235,17 +235,9 @@ describe('Brzozowski derivative DFA construction', () => {
     })
   })
 
-  // SAFETY-01: the cap must fire on a known blow-up and stay dormant for small inputs.
-  //
-  // The L_9 language over {0,1}: strings where the 9th-from-last character is '1'.
-  // Its minimal DFA has exactly 2^9 = 512 states (the Myhill-Nerode classes are
-  // the 512 possible values of the last 9 characters seen so far). Brzozowski
-  // constructs the minimal DFA, so it reaches exactly 512 derivative classes,
-  // well above BOUNDS.MAX_DFA_STATES = 256. This is the canonical blow-up proof.
-  // Regex: (0|1)* 1 (0|1)(0|1)(0|1)(0|1)(0|1)(0|1)(0|1)(0|1)
-  describe('SAFETY-01: TooLargeError on blow-up', () => {
+  // Whether the ninth letter from the end is a 1 takes 2^9 states, twice the limit.
+  describe('a machine that would be too big', () => {
     it('throws TooLargeError with reason state-cap when DFA would exceed BOUNDS.MAX_DFA_STATES', () => {
-      // L_9 over {0,1}: the 9th-from-last symbol is 1. Minimal DFA = 512 states.
       const repeatSuffix = '(0|1)'.repeat(8)
       const blowupRegex = `(0|1)*1${repeatSuffix}`
       const alphabet = new Set(['0', '1'])
