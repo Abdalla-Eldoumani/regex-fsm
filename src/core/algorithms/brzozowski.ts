@@ -1,38 +1,24 @@
 import { RegexNode } from '../regex/ast'
-import { DFA, State, Transition, TooLargeError, BOUNDS } from '../automata/types'
-
-// Extended node type for Brzozowski: adds 'reject' (empty language ∅)
-type BrzNode =
-  | { type: 'empty' }
-  | { type: 'reject' }
-  | { type: 'symbol'; value: string }
-  | { type: 'concat'; left: BrzNode; right: BrzNode }
-  | { type: 'union'; left: BrzNode; right: BrzNode }
-  | { type: 'star'; child: BrzNode }
-  | { type: 'plus'; child: BrzNode }
-  | { type: 'optional'; child: BrzNode }
+import { DFA, State, Transition } from '../automata/types'
+import { assertWithinBounds, BOUNDS } from './bounds'
 
 export interface BrzozowskiResult {
   dfa: DFA
-  stateExpressions: Map<string, BrzNode>
+  stateExpressions: Map<string, RegexNode>
   derivatives: Array<{
     fromState: string
     symbol: string
-    derivative: BrzNode
-    simplified: BrzNode
+    derivative: RegexNode
+    simplified: RegexNode
     toState: string
   }>
   description: string
 }
 
-function regexToBrz(node: RegexNode): BrzNode {
-  return node as BrzNode
-}
-
-function nullable(r: BrzNode): boolean {
+function nullable(r: RegexNode): boolean {
   switch (r.type) {
     case 'empty': return true
-    case 'reject': return false
+    case 'emptyset': return false
     case 'symbol': return false
     case 'concat': return nullable(r.left) && nullable(r.right)
     case 'union': return nullable(r.left) || nullable(r.right)
@@ -42,17 +28,16 @@ function nullable(r: BrzNode): boolean {
   }
 }
 
-function derivative(r: BrzNode, a: string): BrzNode {
+function derivative(r: RegexNode, a: string): RegexNode {
   switch (r.type) {
     case 'empty':
-      return { type: 'reject' }
-    case 'reject':
-      return { type: 'reject' }
+    case 'emptyset':
+      return { type: 'emptyset' }
     case 'symbol':
-      return r.value === a ? { type: 'empty' } : { type: 'reject' }
+      return { type: r.value === a ? 'empty' : 'emptyset' }
     case 'concat': {
-      // D_a(LR) = D_a(L)R | (if nullable(L) then D_a(R) else ∅)
-      const dLeft: BrzNode = { type: 'concat', left: derivative(r.left, a), right: r.right }
+      // D_a(LR) = D_a(L)R, and D_a(R) as well when L can be empty.
+      const dLeft: RegexNode = { type: 'concat', left: derivative(r.left, a), right: r.right }
       if (nullable(r.left)) {
         return { type: 'union', left: dLeft, right: derivative(r.right, a) }
       }
@@ -61,85 +46,78 @@ function derivative(r: BrzNode, a: string): BrzNode {
     case 'union':
       return { type: 'union', left: derivative(r.left, a), right: derivative(r.right, a) }
     case 'star':
-      // D_a(R*) = D_a(R) . R*
       return { type: 'concat', left: derivative(r.child, a), right: r }
     case 'plus':
-      // D_a(R+) = D_a(R) . R*
       return { type: 'concat', left: derivative(r.child, a), right: { type: 'star', child: r.child } }
     case 'optional':
       return derivative(r.child, a)
   }
 }
 
-function simplify(r: BrzNode): BrzNode {
+function simplify(r: RegexNode): RegexNode {
   switch (r.type) {
     case 'empty':
-    case 'reject':
+    case 'emptyset':
     case 'symbol':
       return r
 
     case 'concat': {
       const left = simplify(r.left)
       const right = simplify(r.right)
-      // ∅ . R = ∅
-      if (left.type === 'reject') return { type: 'reject' }
-      // R . ∅ = ∅
-      if (right.type === 'reject') return { type: 'reject' }
-      // λ . R = R
+      if (left.type === 'emptyset' || right.type === 'emptyset') return { type: 'emptyset' }
       if (left.type === 'empty') return right
-      // R . λ = R
       if (right.type === 'empty') return left
       return { type: 'concat', left, right }
     }
 
     case 'union': {
-      const left = simplify(r.left)
-      const right = simplify(r.right)
-      // ∅ | R = R
-      if (left.type === 'reject') return right
-      // R | ∅ = R
-      if (right.type === 'reject') return left
-      // R | R = R (structural equality via canonical form)
-      const lStr = toCanonical(left)
-      const rStr = toCanonical(right)
-      if (lStr === rStr) return left
-      // Sort union operands for canonical form
-      if (lStr > rStr) return { type: 'union', left: right, right: left }
-      return { type: 'union', left, right }
+      // An expression has finitely many derivatives only when unions that differ in
+      // order, grouping or repeats count as the same one. So: flat, no repeats, sorted.
+      const terms = new Map<string, RegexNode>()
+      const collect = (node: RegexNode) => {
+        if (node.type === 'union') {
+          collect(node.left)
+          collect(node.right)
+        } else if (node.type !== 'emptyset') {
+          terms.set(toCanonical(node), node)
+        }
+      }
+      collect(simplify(r.left))
+      collect(simplify(r.right))
+      if (terms.size === 0) return { type: 'emptyset' }
+      return [...terms.keys()]
+        .sort()
+        .map(key => terms.get(key)!)
+        .reduce((left, right) => ({ type: 'union', left, right }))
     }
 
     case 'star': {
       const child = simplify(r.child)
-      // (∅)* = λ
-      if (child.type === 'reject') return { type: 'empty' }
-      // (λ)* = λ
-      if (child.type === 'empty') return { type: 'empty' }
-      // (R*)* = R*
+      if (child.type === 'emptyset' || child.type === 'empty') return { type: 'empty' }
       if (child.type === 'star') return child
       return { type: 'star', child }
     }
 
     case 'plus': {
       const child = simplify(r.child)
-      if (child.type === 'reject') return { type: 'reject' }
-      if (child.type === 'empty') return { type: 'empty' }
+      if (child.type === 'emptyset' || child.type === 'empty') return child
       return { type: 'plus', child }
     }
 
     case 'optional': {
       const child = simplify(r.child)
-      if (child.type === 'reject') return { type: 'empty' }
-      if (child.type === 'empty') return { type: 'empty' }
+      if (child.type === 'emptyset' || child.type === 'empty') return { type: 'empty' }
       return { type: 'optional', child }
     }
   }
 }
 
-function toCanonical(r: BrzNode): string {
+// Two expressions get the same key only when they are the same tree.
+function toCanonical(r: RegexNode): string {
   switch (r.type) {
     case 'empty': return 'λ'
-    case 'reject': return '∅'
-    case 'symbol': return r.value
+    case 'emptyset': return '∅'
+    case 'symbol': return /[a-zA-Z0-9]/.test(r.value) ? r.value : `\\${r.value}`
     case 'concat': return `(${toCanonical(r.left)}.${toCanonical(r.right)})`
     case 'union': return `(${toCanonical(r.left)}|${toCanonical(r.right)})`
     case 'star': return `(${toCanonical(r.child)})*`
@@ -148,11 +126,12 @@ function toCanonical(r: BrzNode): string {
   }
 }
 
+// Every state is an expression: what is left to match after the letters read so far.
 export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): BrzozowskiResult {
-  const startExpr = simplify(regexToBrz(ast))
+  const startExpr = simplify(ast)
   const startKey = toCanonical(startExpr)
 
-  const stateExpressions = new Map<string, BrzNode>()
+  const stateExpressions = new Map<string, RegexNode>()
   const stateNames = new Map<string, string>()
   let stateCounter = 0
 
@@ -171,19 +150,10 @@ export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): Brzozowski
   const derivativeLog: BrzozowskiResult['derivatives'] = []
   const TRAP_STATE = '∅'
   let trapNeeded = false
-  // Wall-clock budget: mirror of subset.ts. Captured before the loop so the
-  // first iteration's check reflects actual elapsed time, not setup cost.
   const startedAt = performance.now()
 
   while (worklist.length > 0) {
-    // SAFETY-01: throw instead of silently returning a truncated (wrong) DFA.
-    // A partial DFA presented as complete is worse than none (invariant 8).
-    if (stateExpressions.size > BOUNDS.MAX_DFA_STATES) {
-      throw new TooLargeError('state-cap', BOUNDS.MAX_DFA_STATES, { states: stateExpressions.size })
-    }
-    if (performance.now() - startedAt > BOUNDS.TIME_BUDGET_MS) {
-      throw new TooLargeError('time-budget', BOUNDS.TIME_BUDGET_MS, { states: stateExpressions.size })
-    }
+    assertWithinBounds(stateExpressions.size, BOUNDS.TIME_BUDGET_MS, startedAt)
     const currentKey = worklist.pop()!
     const currentExpr = stateExpressions.get(currentKey)!
     const currentName = getStateName(currentKey)
@@ -193,57 +163,32 @@ export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): Brzozowski
       const simplified = simplify(rawDeriv)
       const targetKey = toCanonical(simplified)
 
-      // Check if this is the reject state
-      if (targetKey === '∅') {
+      let toState: string
+      if (simplified.type === 'emptyset') {
         trapNeeded = true
-        dfaTransitions.push({
-          from: currentName,
-          to: TRAP_STATE,
-          symbol,
-        })
-        derivativeLog.push({
-          fromState: currentName,
-          symbol,
-          derivative: rawDeriv,
-          simplified,
-          toState: TRAP_STATE,
-        })
-        continue
+        toState = TRAP_STATE
+      } else {
+        if (!stateExpressions.has(targetKey)) {
+          stateExpressions.set(targetKey, simplified)
+          worklist.push(targetKey)
+        }
+        toState = getStateName(targetKey)
       }
 
-      if (!stateExpressions.has(targetKey)) {
-        stateExpressions.set(targetKey, simplified)
-        worklist.push(targetKey)
-      }
-
-      const targetName = getStateName(targetKey)
-      dfaTransitions.push({
-        from: currentName,
-        to: targetName,
-        symbol,
-      })
-      derivativeLog.push({
-        fromState: currentName,
-        symbol,
-        derivative: rawDeriv,
-        simplified,
-        toState: targetName,
-      })
+      dfaTransitions.push({ from: currentName, to: toState, symbol })
+      derivativeLog.push({ fromState: currentName, symbol, derivative: rawDeriv, simplified, toState })
     }
   }
 
-  // Build states
   const states: State[] = Array.from(stateNames.values()).map(id => ({ id }))
 
-  // Accept states = states where nullable(expr) is true
   const acceptStates: string[] = []
   for (const [key, expr] of stateExpressions) {
-    if (nullable(expr) && key !== '∅') {
+    if (nullable(expr)) {
       acceptStates.push(getStateName(key))
     }
   }
 
-  // Add trap state
   if (trapNeeded) {
     states.push({ id: TRAP_STATE })
     for (const symbol of alphabet) {
@@ -263,8 +208,7 @@ export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): Brzozowski
     alphabet: new Set(alphabet),
   }
 
-  // Map stateExpressions to use DFA state names
-  const namedExpressions = new Map<string, BrzNode>()
+  const namedExpressions = new Map<string, RegexNode>()
   for (const [key, expr] of stateExpressions) {
     namedExpressions.set(getStateName(key), expr)
   }
