@@ -1,0 +1,169 @@
+.skip {
+  position: absolute;
+  top: -60px;
+  left: 16px;
+  z-index: 5;
+  padding: 10px 16px;
+  background: #fff;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+.shell-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 34px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 18px 40px 10px;
+}
+
+.shell-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: 400 25px/1 var(--display);
+  text-decoration: none;
+}
+
+.shell-name svg {
+  width: 58px;
+  height: 36px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.shell-name .shell-name-head {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.shell-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 0 24px;
+}
+
+.shell-head nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-block: 4px solid transparent;
+  text-decoration: none;
+}
+
+.shell-head nav a:hover {
+  border-bottom-color: var(--rule);
+}
+
+.shell-head nav a[aria-current] {
+  border-bottom-color: var(--ink);
+}
+
+.shell-notation {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shell-notation label {
+  position: relative;
+  cursor: pointer;
+}
+
+.shell-notation input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.shell-notation span {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--rule);
+  border-radius: 22px 0 0 22px;
+  color: var(--quiet);
+}
+
+.shell-notation label + label span {
+  margin-left: -2px;
+  border-radius: 0 22px 22px 0;
+}
+
+.shell-notation input:checked + span {
+  position: relative;
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.shell-notation input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.shell-wait {
+  padding: 40px;
+  color: var(--quiet);
+}
+
+#main {
+  min-height: 70vh;
+  outline: none;
+}
+
+.shell-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 22px 40px 34px;
+  color: var(--quiet);
+}
+
+@media (max-width: 1080px) {
+  .shell-name {
+    flex: 1;
+  }
+
+  .shell-head nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .shell-head {
+    gap: 2px 16px;
+    padding: 12px 16px 4px;
+  }
+
+  .shell-name {
+    font-size: 22px;
+  }
+
+  .shell-name svg {
+    width: 48px;
+    height: 30px;
+  }
+
+  .shell-head nav {
+    gap: 0 18px;
+  }
+
+  .shell-foot {
+    padding: 18px 16px 28px;
+  }
+}
