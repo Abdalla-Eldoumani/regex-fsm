@@ -3,14 +3,10 @@ import { simulateNFA, simulateDFA } from '@/core/algorithms/simulate'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import type { NFA } from '@/core/automata/types'
 
-// Every buildNFA-sourced test stays green even if the lambda-closure that runs
-// AFTER a symbol step is dropped, because Thompson never builds an accept state
-// with an outgoing lambda edge. These hand-built automata are the only guard for
-// course-correctness invariant 3 (a configuration is always its full
-// lambda-closure) across both NFA simulation and subset construction.
+// Thompson's NFAs never have a λ-move out of the last state, so they can't show whether the
+// λ-moves after a letter are followed. These are built by hand to do that.
 
-// q0 --a--> q1 --lambda--> q2(accept). Reading "a" lands on q1; only the closure
-// reaches the accepting q2.
+// q0 -a-> q1 -λ-> q2, and q2 accepts
 function symbolThenLambda(): NFA {
   return {
     states: [{ id: 'q0' }, { id: 'q1' }, { id: 'q2' }],
@@ -24,8 +20,7 @@ function symbolThenLambda(): NFA {
   }
 }
 
-// q0 --lambda--> q1(accept). The empty string is in the language only if the
-// start configuration is closed before acceptance is checked.
+// q0 -λ-> q1, and q1 accepts
 function startLambda(): NFA {
   return {
     states: [{ id: 'q0' }, { id: 'q1' }],
@@ -36,9 +31,7 @@ function startLambda(): NFA {
   }
 }
 
-// q0 --a--> q1 --lambda--> q2 --lambda--> q3(accept), with a q2 --lambda--> q1
-// back edge so the post-symbol closure must follow a chain and terminate on a
-// cycle rather than loop forever.
+// q0 -a-> q1 -λ-> q2 -λ-> q3, and q3 accepts. A λ-move back from q2 to q1 makes a loop.
 function symbolThenLambdaChain(): NFA {
   return {
     states: [{ id: 'q0' }, { id: 'q1' }, { id: 'q2' }, { id: 'q3' }],
@@ -54,7 +47,7 @@ function symbolThenLambdaChain(): NFA {
   }
 }
 
-describe('lambda closure after a symbol step (invariant 3)', () => {
+describe('λ-moves after a letter', () => {
   describe('NFA simulation', () => {
     it('reaches an accept state through a lambda move after consuming a symbol', () => {
       const nfa = symbolThenLambda()
@@ -85,7 +78,6 @@ describe('lambda closure after a symbol step (invariant 3)', () => {
 
     it('puts the lambda-closed start set into the start DFA state', () => {
       const dfa = nfaToDFA(startLambda())
-      // The empty string is in the language, so the start DFA state is accepting.
       expect(dfa.acceptStates).toContain(dfa.startState)
       expect(simulateDFA(dfa, '').accepted).toBe(true)
     })
