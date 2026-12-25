@@ -1,4 +1,5 @@
 import { useState, type JSX, type RefObject } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { Automaton } from '@/core/automata/types'
 import { buildShareHash, type ShareState } from '@/share/shareCodec'
 import { deleteSaved, listSaved, loadSaved, saveCurrent } from '@/share/savedLibrary'
@@ -25,6 +26,7 @@ interface Props {
 export function Keep({ state, path = '/', name, machine, names, map, onOpen }: Props): JSX.Element {
   const [said, say] = useState('')
   const [saved, setSaved] = useState(listSaved)
+  const navigate = useNavigate()
 
   const copyLink = async () => {
     const link = `${location.origin}${path}${buildShareHash(state)}`
@@ -75,8 +77,10 @@ export function Keep({ state, path = '/', name, machine, names, map, onOpen }: P
                 type="button"
                 onClick={() => {
                   const held = loadSaved(entry.id)
-                  if (held) onOpen(held)
-                  else say('That one can’t be read any more.')
+                  if (!held) say('That one can’t be read any more.')
+                  else if (held.kind === state.kind) onOpen(held)
+                  // Every page shows the same list, so an entry can belong to another page.
+                  else navigate(`${held.kind === 'regex' ? '/' : '/editor'}${buildShareHash(held)}`)
                 }}
               >
                 {entry.name}
