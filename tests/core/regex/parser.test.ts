@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { parse } from '@/core/regex/parser'
+import fc from 'fast-check'
+import { parse, parseWithSpans } from '@/core/regex/parser'
+import { RegexSyntaxError } from '@/core/regex/error'
+import { formatRegex } from '@/notation/format'
 import { buildNFA } from '@/core/algorithms/thompson'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import { RegexNode } from '@/core/regex/ast'
 import { TooLargeError, BOUNDS } from '@/core/automata/types'
+import { regexArb } from '../../utils'
 
 describe('parser', () => {
   describe('single symbols', () => {
@@ -32,6 +36,18 @@ describe('parser', () => {
     it('parses lambda (λ)', () => {
       const ast = parse('λ')
       expect(ast).toEqual({ type: 'empty' })
+    })
+  })
+
+  describe('empty language', () => {
+    it('parses ∅ on its own and as an operand', () => {
+      expect(parse('∅')).toEqual({ type: 'emptyset' })
+      expect(parse('a+∅')).toEqual({
+        type: 'union',
+        left: { type: 'symbol', value: 'a' },
+        right: { type: 'emptyset' },
+      })
+      expect(parse('∅*')).toEqual({ type: 'star', child: { type: 'emptyset' } })
     })
   })
 
@@ -72,10 +88,6 @@ describe('parser', () => {
         left: { type: 'symbol', value: 'a' },
         right: { type: 'symbol', value: 'b' },
       })
-    })
-
-    it('throws on union at start', () => {
-      expect(() => parse('+b')).toThrow()
     })
 
     it('parses multiple unions', () => {
@@ -192,10 +204,6 @@ describe('parser', () => {
       })
     })
 
-    it('rejects multiple stars', () => {
-      expect(() => parse('a**')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
     it('parses star after concatenation', () => {
       const ast = parse('ab*')
       expect(ast).toEqual({
@@ -218,10 +226,6 @@ describe('parser', () => {
       })
     })
 
-    it('rejects multiple plus operators', () => {
-      expect(() => parse('a++')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
     it('parses plus after concatenation', () => {
       const ast = parse('ab+')
       expect(ast).toEqual({
@@ -242,10 +246,6 @@ describe('parser', () => {
         type: 'optional',
         child: { type: 'symbol', value: 'a' },
       })
-    })
-
-    it('rejects multiple question marks', () => {
-      expect(() => parse('a??')).toThrow(/quantifier cannot follow quantifier/i)
     })
 
     it('parses optional after concatenation', () => {
@@ -483,111 +483,87 @@ describe('parser', () => {
     })
   })
 
-  describe('invalid consecutive quantifiers', () => {
-    it('rejects star after star', () => {
-      expect(() => parse('a**')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects plus after star', () => {
-      expect(() => parse('a*+')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects optional after star', () => {
-      expect(() => parse('a*?')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects star after plus', () => {
-      expect(() => parse('a+*')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects plus after plus', () => {
-      expect(() => parse('a++')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects optional after plus', () => {
-      expect(() => parse('a+?')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects star after optional', () => {
-      expect(() => parse('a?*')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects plus after optional', () => {
-      expect(() => parse('a?+')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects optional after optional', () => {
-      expect(() => parse('a??')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects multiple consecutive quantifiers', () => {
-      expect(() => parse('a?***')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects many consecutive quantifiers', () => {
-      expect(() => parse('a*+?*')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects quantifiers in complex expression', () => {
-      expect(() => parse('ab**c')).toThrow(/quantifier cannot follow quantifier/i)
-    })
-
-    it('rejects quantifiers after grouped expression', () => {
-      expect(() => parse('(ab)**')).toThrow(/quantifier cannot follow quantifier/i)
+  describe('closure of a closure', () => {
+    it('takes one closure after another when there are brackets between them', () => {
+      expect(parse('(a*)*')).toEqual({
+        type: 'star',
+        child: { type: 'star', child: { type: 'symbol', value: 'a' } },
+      })
+      expect(parse('((a+b)*)*b')).toEqual({
+        type: 'concat',
+        left: { type: 'star', child: parse('(a+b)*') },
+        right: { type: 'symbol', value: 'b' },
+      })
+      expect(parse('((a+)?)+').type).toBe('plus')
     })
   })
 
-  describe('error cases', () => {
-    it('throws on empty input', () => {
-      expect(() => parse('')).toThrow(/empty regex/i)
-    })
-
-    it('throws on only whitespace', () => {
-      expect(() => parse('   ')).toThrow(/empty regex/i)
-    })
-
-    it('throws on unclosed left parenthesis', () => {
-      expect(() => parse('(a')).toThrow(/expected RPAREN/i)
-    })
-
-    it('throws on unclosed nested parenthesis', () => {
-      expect(() => parse('((a)')).toThrow(/expected RPAREN/i)
-    })
-
-    it('throws on unopened right parenthesis', () => {
-      expect(() => parse('a)')).toThrow(/expected EOF/i)
-    })
-
-    it('throws on only left parenthesis', () => {
-      expect(() => parse('(')).toThrow()
-    })
-
-    it('throws on only right parenthesis', () => {
-      expect(() => parse(')')).toThrow()
-    })
-
-    it('throws on mismatched parentheses', () => {
-      expect(() => parse('(a))')).toThrow()
-    })
-
-    it('throws on star at beginning', () => {
-      expect(() => parse('*a')).toThrow()
-    })
-
-    it('throws on only star', () => {
-      expect(() => parse('*')).toThrow()
-    })
-
-    it('throws on only union', () => {
-      expect(() => parse('|')).toThrow()
-    })
-
-    it('includes position in error message', () => {
+  describe('errors', () => {
+    it.each([
+      ['', 0, 'Enter a regular expression.'],
+      ['   ', 0, 'Enter a regular expression.'],
+      ['(a', 0, 'A closing bracket is missing.'],
+      ['b((a)', 1, 'A closing bracket is missing.'],
+      ['a(', 1, 'A closing bracket is missing.'],
+      [')', 0, 'This closing bracket has no opening bracket.'],
+      ['(a))', 3, 'This closing bracket has no opening bracket.'],
+      ['a()', 1, "There's nothing between these brackets."],
+      ['*a', 0, "There's nothing before this *."],
+      ['a | *b', 4, "There's nothing before this *."],
+      ['+b', 0, "There's nothing before this +."],
+      ['a || b', 3, "There's nothing before this |."],
+      ['a|', 1, "There's nothing after this |."],
+      ['(a|)b', 2, "There's nothing after this |."],
+      ['a**', 2, "* can't come right after *. Use brackets, like (a*)*."],
+      ['b(ab)*+', 6, "+ can't come right after *. Use brackets, like (a*)+."],
+      ['a+?b', 2, "? can't come right after +. Use brackets, like (a+)?."],
+      ['a\\', 1, "There's nothing after this \\."],
+      ['ab@', 2, "@ isn't a letter or a digit. Type \\@ to use it as one."],
+    ])('%j fails at %i', (text, position, message) => {
+      let error: unknown
       try {
-        parse('(a')
+        parse(text)
       } catch (e) {
-        expect((e as Error).message).toMatch(/position/)
+        error = e
       }
+      expect(error).toBeInstanceOf(RegexSyntaxError)
+      expect(error).toMatchObject({ position, message })
+    })
+  })
+
+  describe('spans', () => {
+    // Root first, then left before right.
+    function pieces(text: string): string[] {
+      const { ast, spans } = parseWithSpans(text)
+      const out: string[] = []
+      const walk = (node: RegexNode) => {
+        out.push(text.slice(...spans.get(node)!))
+        if ('left' in node) [node.left, node.right].forEach(walk)
+        if ('child' in node) walk(node.child)
+      }
+      walk(ast)
+      return out
+    }
+
+    it('takes in the brackets around a node and the star after it', () => {
+      expect(pieces('(a + b)*ab')).toEqual(['(a + b)*ab', '(a + b)*a', '(a + b)*', '(a + b)', 'a', 'b', 'a', 'b'])
+      expect(pieces('((a)) | \\*')).toEqual(['((a)) | \\*', '((a))', '\\*'])
+    })
+
+    it('leaves out the space around the expression', () => {
+      expect(pieces('  a b  ')).toEqual(['a b', 'a', 'b'])
+    })
+
+    it('gives every node text that parses back to that node', () => {
+      fc.assert(
+        fc.property(regexArb(), fc.constantFrom('course' as const, 'textbook' as const), (tree, mode) => {
+          const text = formatRegex(tree, mode)
+          const { ast, spans } = parseWithSpans(text)
+          expect(spans.get(ast)).toEqual([0, text.length])
+          for (const [node, span] of spans) expect(parse(text.slice(...span))).toEqual(node)
+        }),
+        { seed: 39, numRuns: 200 }
+      )
     })
   })
 
@@ -688,43 +664,17 @@ describe('parser', () => {
     })
   })
 
-  // SAFETY-01: parser recursion depth bound.
-  // Deeply nested input must throw TooLargeError('parser-depth', ...) instead
-  // of a RangeError / stack overflow. The bound (BOUNDS.MAX_PARSE_DEPTH = 300)
-  // is generous: all existing tests use shallow nesting (deepest is ((((a))))
-  // which is 4 levels) so they are unaffected. 100 nested parens (well under
-  // the bound) must still parse successfully.
-  describe('SAFETY-01: recursion depth bound', () => {
-    it('throws TooLargeError with reason parser-depth on pathologically nested input', () => {
-      // 500 open parens + 'a' + 500 close parens: nesting depth = 500.
-      // This exceeds BOUNDS.MAX_PARSE_DEPTH = 300, so it must throw cleanly.
-      const pathological = '('.repeat(500) + 'a' + ')'.repeat(500)
+  describe('nesting', () => {
+    it('refuses brackets nested past the limit instead of running out of stack', () => {
+      const nested = (depth: number) => '('.repeat(depth) + 'a' + ')'.repeat(depth)
 
-      expect(() => parse(pathological)).toThrow(TooLargeError)
-      expect(() => parse(pathological)).toThrow(/too large/i)
-      try {
-        parse(pathological)
-      } catch (err) {
-        expect(err).toBeInstanceOf(TooLargeError)
-        expect((err as TooLargeError).reason).toBe('parser-depth')
-        expect((err as TooLargeError).limit).toBe(BOUNDS.MAX_PARSE_DEPTH)
-        // Must NOT be a RangeError / stack overflow
-        expect(err).not.toBeInstanceOf(RangeError)
-      }
+      expect(parse(nested(BOUNDS.MAX_PARSE_DEPTH))).toEqual({ type: 'symbol', value: 'a' })
+      expect(() => parse(nested(BOUNDS.MAX_PARSE_DEPTH + 1))).toThrow(TooLargeError)
+      expect(() => parse(nested(BOUNDS.MAX_PARSE_DEPTH + 1))).toThrow(/too large/)
     })
 
-    it('does NOT throw for moderately nested input well below the bound', () => {
-      // 100 nested parens: depth = 100, well under BOUNDS.MAX_PARSE_DEPTH = 300.
-      const moderatelyNested = '('.repeat(100) + 'a' + ')'.repeat(100)
-      expect(() => parse(moderatelyNested)).not.toThrow()
-      const result = parse(moderatelyNested)
-      expect(result).toEqual({ type: 'symbol', value: 'a' })
-    })
-
-    it('consecutive-quantifier errors keep their original message (not a depth error)', () => {
-      // The depth guard must not shadow existing validation errors.
-      expect(() => parse('a**')).toThrow(/quantifier cannot follow quantifier/i)
-      expect(() => parse('a*+')).toThrow(/quantifier cannot follow quantifier/i)
+    it('counts how deep the brackets go, not how many there are', () => {
+      expect(() => parse('(a)'.repeat(BOUNDS.MAX_PARSE_DEPTH + 1))).not.toThrow()
     })
   })
 })
