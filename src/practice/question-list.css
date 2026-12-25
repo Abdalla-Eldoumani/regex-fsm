@@ -1,0 +1,62 @@
+.question-list {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+
+.question-list h2 {
+  font-size: 18px;
+}
+
+.question-list ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.question-list button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.question-list > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.question-list button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.question-list button[aria-current] {
+  box-shadow: inset 0 -4px 0 var(--ink);
+}
+
+.question-list-tick svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 1080px) {
+  .question-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
