@@ -71,7 +71,6 @@
 .letter-field input:focus-visible {
   outline: none;
   border-bottom-width: 6px;
-  margin-bottom: -3px;
 }
 
 .letter-field-signs {
