@@ -1,4 +1,5 @@
 import { RegexNode } from '../regex/ast'
+import { canonical, simplify } from '../regex/simplify'
 import { DFA, State, Transition } from '../automata/types'
 import { assertWithinBounds, BOUNDS } from './bounds'
 
@@ -54,82 +55,10 @@ function derivative(r: RegexNode, a: string): RegexNode {
   }
 }
 
-function simplify(r: RegexNode): RegexNode {
-  switch (r.type) {
-    case 'empty':
-    case 'emptyset':
-    case 'symbol':
-      return r
-
-    case 'concat': {
-      const left = simplify(r.left)
-      const right = simplify(r.right)
-      if (left.type === 'emptyset' || right.type === 'emptyset') return { type: 'emptyset' }
-      if (left.type === 'empty') return right
-      if (right.type === 'empty') return left
-      return { type: 'concat', left, right }
-    }
-
-    case 'union': {
-      // An expression has finitely many derivatives only when unions that differ in
-      // order, grouping or repeats count as the same one. So: flat, no repeats, sorted.
-      const terms = new Map<string, RegexNode>()
-      const collect = (node: RegexNode) => {
-        if (node.type === 'union') {
-          collect(node.left)
-          collect(node.right)
-        } else if (node.type !== 'emptyset') {
-          terms.set(toCanonical(node), node)
-        }
-      }
-      collect(simplify(r.left))
-      collect(simplify(r.right))
-      if (terms.size === 0) return { type: 'emptyset' }
-      return [...terms.keys()]
-        .sort()
-        .map(key => terms.get(key)!)
-        .reduce((left, right) => ({ type: 'union', left, right }))
-    }
-
-    case 'star': {
-      const child = simplify(r.child)
-      if (child.type === 'emptyset' || child.type === 'empty') return { type: 'empty' }
-      if (child.type === 'star') return child
-      return { type: 'star', child }
-    }
-
-    case 'plus': {
-      const child = simplify(r.child)
-      if (child.type === 'emptyset' || child.type === 'empty') return child
-      return { type: 'plus', child }
-    }
-
-    case 'optional': {
-      const child = simplify(r.child)
-      if (child.type === 'emptyset' || child.type === 'empty') return { type: 'empty' }
-      return { type: 'optional', child }
-    }
-  }
-}
-
-// Two expressions get the same key only when they are the same tree.
-function toCanonical(r: RegexNode): string {
-  switch (r.type) {
-    case 'empty': return 'λ'
-    case 'emptyset': return '∅'
-    case 'symbol': return /[a-zA-Z0-9]/.test(r.value) ? r.value : `\\${r.value}`
-    case 'concat': return `(${toCanonical(r.left)}.${toCanonical(r.right)})`
-    case 'union': return `(${toCanonical(r.left)}|${toCanonical(r.right)})`
-    case 'star': return `(${toCanonical(r.child)})*`
-    case 'plus': return `(${toCanonical(r.child)})+`
-    case 'optional': return `(${toCanonical(r.child)})?`
-  }
-}
-
 // Every state is an expression: what is left to match after the letters read so far.
 export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): BrzozowskiResult {
   const startExpr = simplify(ast)
-  const startKey = toCanonical(startExpr)
+  const startKey = canonical(startExpr)
 
   const stateExpressions = new Map<string, RegexNode>()
   const stateNames = new Map<string, string>()
@@ -161,7 +90,7 @@ export function brzozowskiDFA(ast: RegexNode, alphabet: Set<string>): Brzozowski
     for (const symbol of alphabet) {
       const rawDeriv = derivative(currentExpr, symbol)
       const simplified = simplify(rawDeriv)
-      const targetKey = toCanonical(simplified)
+      const targetKey = canonical(simplified)
 
       let toState: string
       if (simplified.type === 'emptyset') {
