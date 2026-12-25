@@ -47,6 +47,7 @@
 
 .button:disabled {
   border-color: var(--rule);
+  background: #fff;
   color: var(--quiet);
   cursor: default;
 }
