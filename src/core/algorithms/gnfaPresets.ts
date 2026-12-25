@@ -8,7 +8,7 @@
 // depth-bounded (MAX_PARSE_DEPTH=300); callers surface parse errors; this
 // function does not swallow them (T-06-07).
 
-import { parse } from '@/core/cachedAlgorithms'
+import { parse } from '@/core/regex/parser'
 import { buildNFA } from '@/core/algorithms/thompson'
 import type { NFA, State, Transition } from '@/core/automata/types'
 
