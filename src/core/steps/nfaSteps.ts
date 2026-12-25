@@ -1,6 +1,5 @@
 import { childrenOf, RegexNode } from '../regex/ast'
 import type { Span } from '../regex/parser'
-import { createStateIdGenerator } from '../automata/nfa'
 import { NFA, Transition } from '../automata/types'
 
 export interface NfaStep {
@@ -51,7 +50,8 @@ function childrenFirst(ast: RegexNode): RegexNode[] {
  * and one accept state, and gives one step.
  */
 export function nfaSteps(ast: RegexNode, spans?: Map<RegexNode, Span>): NfaSteps {
-  const newId = createStateIdGenerator()
+  let count = 0
+  const newId = () => `q${count++}`
   const pieces: Piece[] = []
   // What each node added itself, without what is inside it.
   const added: (Piece & { node: RegexNode })[] = []
