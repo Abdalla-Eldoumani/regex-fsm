@@ -6,6 +6,7 @@ import { buildNFA } from '@/core/algorithms/thompson'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import { isDeterministic } from '@/core/automata/dfa'
 import { TooLargeError, BOUNDS } from '@/core/automata/types'
+import { allStrings, matches } from '../../utils'
 
 describe('Brzozowski derivative DFA construction', () => {
   describe('basic patterns', () => {
@@ -116,6 +117,36 @@ describe('Brzozowski derivative DFA construction', () => {
       expect(simulateDFA(result.dfa, '').accepted).toBe(false)
       expect(simulateDFA(result.dfa, 'aab').accepted).toBe(false)
     })
+  })
+
+  describe('expressions whose derivatives repeat in another order', () => {
+    it.each(['a*a*', '(a+b)*b*', '(a+)a+', '(a* + b)*a*'])('finishes %s', (text) => {
+      const ast = parse(text)
+      const { dfa } = brzozowskiDFA(ast, new Set(['a', 'b']))
+      expect(dfa.states.length).toBeLessThan(8)
+      for (const word of allStrings('ab', 6)) {
+        expect(simulateDFA(dfa, word).accepted).toBe(matches(ast, word))
+      }
+    })
+  })
+
+  it('counts a union once, whichever way round it comes out', () => {
+    // With r = (aa?)*, the states are r, a?r, r + a?r and ∅. The third one comes back
+    // from its own derivative as a?r + r.
+    expect(brzozowskiDFA(parse('(aa?)*'), new Set(['a', 'b'])).dfa.states).toHaveLength(4)
+  })
+
+  it('gives the empty language a machine that accepts nothing', () => {
+    const { dfa } = brzozowskiDFA(parse('∅'), new Set(['a']))
+    expect(dfa.acceptStates).toEqual([])
+    expect(simulateDFA(dfa, '').accepted).toBe(false)
+    expect(simulateDFA(dfa, 'a').accepted).toBe(false)
+  })
+
+  it('does not mix up λ and a symbol that looks like it', () => {
+    const { dfa } = brzozowskiDFA(parse('\\λ + λ'), new Set(['λ']))
+    expect(simulateDFA(dfa, '').accepted).toBe(true)
+    expect(simulateDFA(dfa, 'λ').accepted).toBe(true)
   })
 
   describe('result metadata', () => {
