@@ -37,11 +37,16 @@ export const TOLD: Record<string, Told> = {
     },
     proof: <><Powers text="a^ba^b" power="p" /> does. Its first p letters are all a’s, so y is only a’s, and another round changes the first half and not the second.</>,
   },
-  'an-bn-cn': {
-    name: <Powers text="a^b^c^" power="n" />,
-    says: 'The same number of a’s, then b’s, then c’s.',
-    first: ['', 'abc', 'aabbcc'],
-    why: word => (inOrder(word) ? `It has ${count(word, 'a')}, ${count(word, 'b')} and ${count(word, 'c')}.` : 'Its letters are out of order.'),
-    proof: <><Powers text="a^b^c^" power="p" /> does. Its first p letters are all a’s, so y is only a’s, and another round gives more a’s than b’s and c’s.</>,
+  palindromes: {
+    name: 'palindromes',
+    says: 'Any string that’s the same backwards.',
+    first: ['', 'a', 'b', 'aa', 'bb', 'aaa', 'aba'],
+    why: word => {
+      const back = [...word].reverse()
+      const at = [...word].findIndex((letter, i) => letter !== back[i])
+      if (at === -1) return 'It’s the same backwards.'
+      return at === 0 ? <>It starts with <Word text={word[0]} /> and ends with <Word text={back[0]} />.</> : <>Letter {at + 1} is <Word text={word[at]} />, and from the back it’s <Word text={back[at]} />.</>
+    },
+    proof: <><Powers text="a^ba^" power="p" /> does. Its first p letters are all a’s, so y is only a’s, and another round gives more a’s before the b than after it.</>,
   },
 }
