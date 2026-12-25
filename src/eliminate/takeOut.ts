@@ -9,8 +9,8 @@ import { formatRegex } from '@/notation/format'
 export const START = '→start'
 export const END = 'end→'
 
-// Past this many states the regex can run to thousands of letters.
-export const MOST = 8
+// Past this many states the labels cover the map.
+export const MOST = 6
 
 export interface Label {
   from: string
