@@ -107,7 +107,7 @@
   stroke: #8a94a3;
 }
 
-.map-station[data-dead]:not([data-here]) text {
+.map-station[data-dead]:not([data-here], [data-picked]) text {
   fill: #66707f;
 }
 
@@ -115,12 +115,22 @@
   cursor: pointer;
 }
 
-.map-station[role='button']:focus-visible {
+/* On a phone a station is smaller than a fingertip, so what you can hit is bigger. */
+.map-reach {
+  fill: transparent;
+}
+
+.map-station[role='button']:hover:not([data-here], [data-picked]) .map-disc {
+  fill: var(--shade);
+}
+
+.map-station[role='button']:focus {
   outline: none;
 }
 
-.map-station[role='button']:focus-visible .map-disc {
-  stroke-width: 6;
+.map-station[role='button']:focus-visible .map-reach {
+  stroke: var(--ink);
+  stroke-width: 3;
 }
 
 .map-plan path,
