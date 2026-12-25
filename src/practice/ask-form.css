@@ -1,0 +1,85 @@
+.ask {
+  display: grid;
+  gap: 24px;
+  max-width: 760px;
+}
+
+.ask > label,
+.ask-row > label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  color: var(--quiet);
+}
+
+.ask textarea,
+.ask-row input:not([type]) {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--mist);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.ask textarea {
+  resize: vertical;
+}
+
+.ask ::placeholder {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.ask .letter-field ::placeholder {
+  color: var(--rule);
+}
+
+.ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 64px;
+}
+
+.ask fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ask legend {
+  padding: 0;
+  color: var(--quiet);
+}
+
+.ask fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+}
+
+.ask input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.ask .row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 12px;
+  font-weight: 600;
+}
+
+.ask-said {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
