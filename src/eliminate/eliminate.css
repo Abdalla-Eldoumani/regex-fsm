@@ -1,0 +1,137 @@
+.eliminate h1 {
+  font: 400 20px/1.4 var(--text);
+}
+
+.eliminate-from {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 56px;
+}
+
+.eliminate-note {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.eliminate-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0 18px;
+}
+
+.eliminate-ready p {
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+
+.eliminate-ready button,
+.eliminate-order button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.eliminate-ready button:hover,
+.eliminate-order button:hover {
+  text-decoration-thickness: 3px;
+}
+
+.eliminate-ready button[aria-pressed='true'] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.eliminate-machine {
+  display: grid;
+  gap: inherit;
+  transition: opacity var(--quick) var(--ease);
+}
+
+.eliminate-machine > * {
+  min-width: 0;
+}
+
+.eliminate-machine[data-stale] {
+  opacity: 0.3;
+}
+
+/* A regex can be longer than a phone is wide. */
+.eliminate .letters {
+  white-space: normal;
+}
+
+.eliminate-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+
+.eliminate-answer {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+  font-size: 40px;
+  line-height: 1.5;
+}
+
+.eliminate-answer[data-long] {
+  font-size: 26px;
+}
+
+.eliminate-answer .button {
+  display: inline-flex;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.ways {
+  overflow-x: auto;
+  margin-left: -12px;
+  padding-left: 12px;
+}
+
+.ways button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ways button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.ways td {
+  max-width: 860px;
+}
+
+.ways dl {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 0;
+}
+
+.ways dt {
+  color: var(--quiet);
+}
+
+.ways dd {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .eliminate-from {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
