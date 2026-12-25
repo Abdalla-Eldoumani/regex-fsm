@@ -33,7 +33,7 @@ export interface Built {
   stops: { label: string; at: number }[]
 }
 
-function nameByRow(machine: DFA): Map<string, string> {
+export function nameByRow(machine: DFA): Map<string, string> {
   return new Map(rowOrder(machine).map((id, i) => [id, letterName(i)]))
 }
 
