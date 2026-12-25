@@ -1,0 +1,179 @@
+.map {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.map svg {
+  display: block;
+  width: min(100%, var(--map-width));
+  min-width: min(var(--map-least), 1500px);
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+  font-family: var(--text);
+}
+
+.map text {
+  text-anchor: middle;
+  font-weight: 700;
+}
+
+.map-casing,
+.map-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-casing {
+  stroke: var(--paper);
+}
+
+/* A line draws itself from the state it leaves. */
+.map-line:not([data-walk]) {
+  stroke-dasharray: 1;
+  animation: draw 420ms var(--ease);
+}
+
+.map-line[data-walk] {
+  stroke-dasharray: 0.5 6;
+  animation: appear 300ms var(--ease);
+}
+
+.map-head,
+.map-sign {
+  animation: appear 420ms var(--ease);
+}
+
+.map-line,
+.map-head,
+.map-sign {
+  transition: opacity var(--quick) var(--ease);
+}
+
+.map [data-faded] {
+  opacity: 0.16;
+}
+
+.map-entry path {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.map-entry path:first-child {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.map-station {
+  transition: transform var(--move) var(--ease);
+}
+
+.map-disc,
+.map-ring {
+  fill: var(--paper);
+  stroke: var(--ink);
+}
+
+.map-ring {
+  stroke-width: 2.5;
+}
+
+.map-station text {
+  fill: var(--ink);
+}
+
+.map-disc,
+.map-station text {
+  transition: fill var(--quick) var(--ease);
+}
+
+.map-station > * {
+  animation: arrive 260ms var(--ease);
+}
+
+.map-station[data-here] .map-disc,
+.map-station[data-picked] .map-disc {
+  fill: var(--ink);
+}
+
+.map-station[data-here] text,
+.map-station[data-picked] text {
+  fill: var(--paper);
+}
+
+.map-station[data-dead] .map-disc {
+  stroke: #8a94a3;
+}
+
+.map-station[data-dead]:not([data-here]) text {
+  fill: #66707f;
+}
+
+.map-station[role='button'] {
+  cursor: pointer;
+}
+
+.map-station[role='button']:focus-visible {
+  outline: none;
+}
+
+.map-station[role='button']:focus-visible .map-disc {
+  stroke-width: 6;
+}
+
+.map-plan path,
+.map-plan circle {
+  fill: none;
+  stroke: var(--shade);
+  stroke-width: 2;
+}
+
+.map-plan circle {
+  fill: var(--paper);
+}
+
+.map-zone text {
+  fill: var(--quiet);
+  font-size: 15px;
+}
+
+.map-train {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3;
+  opacity: 0;
+  animation: ride 620ms cubic-bezier(0.45, 0, 0.35, 1);
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes ride {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+
+  to {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+}
