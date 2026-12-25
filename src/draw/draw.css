@@ -1,0 +1,59 @@
+.draw-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 36px 72px;
+}
+
+.draw-side {
+  display: grid;
+  gap: 30px;
+  align-content: start;
+}
+
+.draw-side > * {
+  min-width: 0;
+}
+
+.draw-side .run {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+}
+
+.draw-side .run-says {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1080px) {
+  .draw-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On one column the string to try goes right under the map it runs on. */
+  .draw-side {
+    display: contents;
+  }
+
+  .draw-below > * {
+    order: 1;
+  }
+
+  .draw-below .edit-table {
+    order: 0;
+  }
+
+  .draw-below .run {
+    order: -1;
+  }
+}
+
+.draw-next h2 {
+  margin-bottom: 14px;
+}
+
+.draw-next a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 12px;
+  font-weight: 600;
+}
