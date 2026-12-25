@@ -102,7 +102,7 @@ function Elimination({ source: { machine, names, about } }: { source: Source }):
     return <><p className="tell">{about} It rejects every string, and the regex for that is ∅.</p>{map}</>
   }
   if (states.length > MOST) {
-    return <><p className="tell">{about} It has {states.length} states to take out. With that many the regex can run to thousands of letters, so this page stops at {MOST}.</p>{map}</>
+    return <><p className="tell">{about} It has {states.length} states to take out, and past {MOST} the labels cover the map. Try a smaller one.</p>{map}</>
   }
   return <Rounds machine={machine} states={states} about={about} words={words} lambda={glyphs.empty} />
 }
