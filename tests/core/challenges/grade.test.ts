@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { gradeChallenge } from '@/core/challenges/grade'
 import { Exercise, GradeResult } from '@/core/challenges/types'
 import { CHALLENGES } from '@/core/challenges/bank'
-import { parseEdgeLabel } from '@/editor/edgeLabel'
 import { Automaton, TooLargeError } from '@/core/automata/types'
 
 const exercise = (id: string) => CHALLENGES.find(c => c.id === id)!
@@ -14,11 +13,9 @@ const wrong = (counterexample: string, acceptedBy: 'student' | 'reference'): Gra
 
 // Edges are written the way they're drawn: a state, the label on the arrow, a state.
 function drawn(accept: string[], ...edges: Array<[string, string, string]>): Automaton {
-  const transitions = edges.flatMap(([from, label, to]) => {
-    const parsed = parseEdgeLabel(label)
-    if (!parsed.ok) throw new Error(parsed.error)
-    return parsed.symbols.map(symbol => ({ from, to, symbol }))
-  })
+  const transitions = edges.flatMap(([from, label, to]) =>
+    label.split(', ').map(letter => ({ from, to, symbol: letter === 'λ' ? null : letter }))
+  )
   return {
     states: [...new Set([...edges.flatMap(([from, , to]) => [from, to]), ...accept])].map(id => ({ id })),
     transitions,
