@@ -1,0 +1,72 @@
+.verdict,
+.verdict > [role='status'] {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  justify-items: start;
+}
+
+.verdict {
+  gap: 22px;
+}
+
+.verdict > [role='status']:empty {
+  display: none;
+}
+
+.verdict h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.verdict svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.verdict p {
+  font-size: 19px;
+}
+
+.verdict-word > span[aria-hidden] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 0;
+  padding-bottom: 14px;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.verdict-word b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-right: 6px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+/* As much of the string as the run has read. */
+.verdict-word b::after {
+  content: '';
+  position: absolute;
+  inset: auto -3px -12px;
+  height: 7px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--move) var(--ease);
+}
+
+.verdict-word b[data-read]::after {
+  transform: none;
+}
