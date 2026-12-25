@@ -2,145 +2,75 @@ import { describe, it, expect } from 'vitest'
 import { automatonToTikZ } from './automatonToTikZ'
 import type { Automaton } from '@/core/automata/types'
 
-// This suite proves the TikZ serializer emits a compilable standalone tikzpicture
-// in course notation that reflects the actual (Q, Sigma, delta, q0, A), and that
-// TeX specials in any id or symbol are escaped so a crafted value cannot break
-// compilation or inject TeX (threat T-12-07). The empty-string move renders as
-// the TeX lambda macro and the empty language as the TeX emptyset, per the
-// automata-correctness skill.
+type Edge = [from: string, symbol: string | null, to: string]
+
+const machine = (ids: string[], edges: Edge[] = [], accept: string[] = []): Automaton => ({
+  states: ids.map(id => ({ id })),
+  transitions: edges.map(([from, symbol, to]) => ({ from, to, symbol })),
+  startState: ids[0] ?? '',
+  acceptStates: accept,
+  alphabet: new Set(edges.flatMap(([, symbol]) => symbol ?? [])),
+})
+
+const arrows = (automaton: Automaton) => automatonToTikZ(automaton).split('\n').filter(line => line.startsWith('  ('))
 
 describe('automatonToTikZ', () => {
-  it('emits a standalone tikzpicture environment', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: 'q1' }],
-      transitions: [{ from: 'q0', to: 'q1', symbol: 'a' }],
-      startState: 'q0',
-      acceptStates: ['q1'],
-      alphabet: new Set(['a']),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('\\begin{tikzpicture}')
-    expect(tex).toContain('\\end{tikzpicture}')
+  it('gives a picture that compiles on its own', () => {
+    const endsInAb = machine(
+      ['q0', 'q1', 'q2'],
+      [['q0', 'a', 'q0'], ['q0', 'b', 'q0'], ['q0', 'a', 'q1'], ['q1', null, 'q2'], ['q2', 'b', 'q1']],
+      ['q2']
+    )
+    expect(automatonToTikZ(endsInAb)).toBe(
+      String.raw`% Requires: \usetikzlibrary{automata, positioning}
+\begin{tikzpicture}[shorten >=1pt, node distance=2.8cm, on grid, auto]
+\node[state,initial] (s0) at (0,0) {q0};
+\node[state] (s1) at (3,0) {q1};
+\node[state,accepting] (s2) at (6,0) {q2};
+\path[->]
+  (s0) edge[loop above] node {a + b} ()
+  (s0) edge node {a} (s1)
+  (s1) edge[bend left] node {$\lambda$} (s2)
+  (s2) edge[bend left] node {b} (s1)
+;
+\end{tikzpicture}`
+    )
   })
 
-  it('marks the start node initial and the accept node accepting', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: 'q1' }],
-      transitions: [{ from: 'q0', to: 'q1', symbol: 'a' }],
-      startState: 'q0',
-      acceptStates: ['q1'],
-      alphabet: new Set(['a']),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('initial')
-    expect(tex).toContain('accepting')
+  it('goes around a state that is in the way', () => {
+    // q0 q1 q2
+    // q3 q4 q5
+    // q6
+    const ids = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6']
+    expect(arrows(machine(ids, [['q0', 'a', 'q2'], ['q0', 'a', 'q6'], ['q6', 'a', 'q2'], ['q0', 'a', 'q4'], ['q0', 'a', 'q5']]))).toEqual([
+      '  (s0) edge[bend left=45] node {a} (s2)',
+      '  (s0) edge[bend left=45] node {a} (s6)',
+      '  (s6) edge[bend left=45] node {a} (s2)',
+      '  (s0) edge node {a} (s4)',
+      '  (s0) edge node {a} (s5)',
+    ])
   })
 
-  it('renders a null transition symbol as the TeX lambda macro', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: 'q1' }],
-      transitions: [{ from: 'q0', to: 'q1', symbol: null }],
-      startState: 'q0',
-      acceptStates: ['q1'],
-      alphabet: new Set<string>(),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('$\\lambda$')
+  it.each([
+    ['{q0,q1}', String.raw`\{q0,q1\}`],
+    ['∅', String.raw`$\emptyset$`],
+    ['∅′', String.raw`$\emptyset$$'$`],
+    ['a\\b', String.raw`a\textbackslash{}b`],
+    ['50% & #1_$', String.raw`50\% \& \#1\_\$`],
+    ['~^', String.raw`\textasciitilde{}\textasciicircum{}`],
+  ])('writes the name %s so that TeX prints it', (name, tex) => {
+    expect(automatonToTikZ(machine([name]))).toContain(`(s0) at (0,0) {${tex}};`)
+    expect(arrows(machine(['q0', 'q1'], [['q0', name, 'q1']]))).toEqual([`  (s0) edge node {${tex}} (s1)`])
   })
 
-  it('renders the trap state label as the TeX emptyset', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: '∅' }],
-      transitions: [
-        { from: 'q0', to: '∅', symbol: 'a' },
-        { from: '∅', to: '∅', symbol: 'a' },
-      ],
-      startState: 'q0',
-      acceptStates: [],
-      alphabet: new Set(['a']),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('$\\emptyset$')
+  it('uses the label when a state has one, and leaves room for a long name', () => {
+    const labelled = machine(['q0', 'q1'])
+    labelled.states[0].label = 'start'
+    expect(automatonToTikZ(labelled)).toContain('(s0) at (0,0) {start};')
+    expect(automatonToTikZ(machine(['q0', '{q0,q1,q10,q2,q3,q4}']))).toContain('(s1) at (6,0)')
   })
 
-  // Threat T-12-07: a TeX special character in a symbol must be escaped, here the
-  // hash, which is the alignment-tab macro in TeX and would break compilation raw.
-  it('escapes a hash in a transition symbol to a backslash-hash', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: 'q1' }],
-      transitions: [{ from: 'q0', to: 'q1', symbol: '#' }],
-      startState: 'q0',
-      acceptStates: ['q1'],
-      alphabet: new Set(['#']),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('\\#')
-    // The raw hash must not appear as an unescaped node/edge label token; every
-    // hash in the output is part of an escaped \# sequence.
-    expect(/(^|[^\\])#/.test(tex)).toBe(false)
-  })
-
-  it('escapes underscore, ampersand, percent, and dollar in a state id', () => {
-    const a: Automaton = {
-      states: [{ id: 'q_0&x%y$z' }],
-      transitions: [],
-      startState: 'q_0&x%y$z',
-      acceptStates: [],
-      alphabet: new Set<string>(),
-    }
-    const tex = automatonToTikZ(a)
-    expect(tex).toContain('\\_')
-    expect(tex).toContain('\\&')
-    expect(tex).toContain('\\%')
-    expect(tex).toContain('\\$')
-  })
-
-  // Threat T-12-07, the brace case. Subset-construction DFA state ids carry literal
-  // braces, e.g. "{q0,q1}". A raw brace in TeX opens/closes a group, so an
-  // unescaped id would swallow following tokens and break compilation. tex() must
-  // escape "{" to "\{" and "}" to "\}" so the set-notation id renders as text.
-  it('escapes braces in a subset-construction state id so LaTeX does not eat them', () => {
-    const a: Automaton = {
-      states: [{ id: '{q0,q1}' }, { id: '{q2}' }],
-      transitions: [
-        { from: '{q0,q1}', to: '{q2}', symbol: 'a' },
-        { from: '{q2}', to: '{q0,q1}', symbol: 'b' },
-      ],
-      startState: '{q0,q1}',
-      acceptStates: ['{q2}'],
-      alphabet: new Set(['a', 'b']),
-    }
-    const tex = automatonToTikZ(a)
-    // The set-notation ids appear with both braces escaped.
-    expect(tex).toContain('\\{q0,q1\\}')
-    expect(tex).toContain('\\{q2\\}')
-    // The raw, unescaped id "{q0,q1}" must NOT survive as a node-body token: a brace
-    // that is part of the id is always preceded by a backslash. (Structural TeX
-    // braces from \node{...} are fine; what we forbid is the q0,q1 set wrapped in
-    // bare braces.)
-    expect(tex).not.toContain('{q0,q1}')
-    expect(tex).not.toContain('{q2}')
-  })
-
-  it('reflects the actual automaton with a node per state and an edge per transition', () => {
-    const a: Automaton = {
-      states: [{ id: 'q0' }, { id: 'q1' }, { id: 'q2' }],
-      transitions: [
-        { from: 'q0', to: 'q1', symbol: 'a' },
-        { from: 'q1', to: 'q2', symbol: 'b' },
-        { from: 'q2', to: 'q2', symbol: 'a' },
-      ],
-      startState: 'q0',
-      acceptStates: ['q2'],
-      alphabet: new Set(['a', 'b']),
-    }
-    const tex = automatonToTikZ(a)
-    // Three node declarations.
-    expect((tex.match(/\\node/g) ?? []).length).toBe(3)
-    // The self-loop on q2 uses a loop edge.
-    expect(tex).toContain('loop')
-    // Edge symbols present.
-    expect(tex).toContain('a')
-    expect(tex).toContain('b')
+  it('gives an empty picture for a machine with no states', () => {
+    expect(automatonToTikZ(machine([])).split('\n').slice(2)).toEqual(['\\end{tikzpicture}'])
   })
 })
