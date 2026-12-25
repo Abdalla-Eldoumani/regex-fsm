@@ -1,4 +1,5 @@
-import { parse, buildNFA } from '@/core/cachedAlgorithms'
+import { parse } from '@/core/regex/parser'
+import { buildNFA } from '@/core/algorithms/thompson'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import { equivalence } from '@/core/algorithms/equivalence'
 import { TooLargeError, DFA } from '@/core/automata/types'
