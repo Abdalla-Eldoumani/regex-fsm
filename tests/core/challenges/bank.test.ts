@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parse, buildNFA } from '@/core/cachedAlgorithms'
+import { parse } from '@/core/regex/parser'
+import { buildNFA } from '@/core/algorithms/thompson'
 import { nfaToDFA } from '@/core/algorithms/subset'
 import { simulateDFA } from '@/core/algorithms/simulate'
 import { CHALLENGES } from '@/core/challenges/bank'
