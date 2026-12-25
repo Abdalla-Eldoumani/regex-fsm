@@ -1,0 +1,83 @@
+/* What every page shares: the width, the buttons and the space between things. */
+.page {
+  display: grid;
+  gap: 26px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 26px 40px 56px;
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.page h1 {
+  font-size: 36px;
+}
+
+.page h2 {
+  font-size: 22px;
+}
+
+.page p {
+  max-width: 68ch;
+}
+
+.tell {
+  min-height: 3em;
+  max-width: 74ch;
+  font-size: 20px;
+  text-wrap: pretty;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.button:hover:enabled {
+  background: var(--shade);
+}
+
+.button:disabled {
+  border-color: var(--rule);
+  color: var(--quiet);
+  cursor: default;
+}
+
+.button-main {
+  background: var(--ink);
+  color: #fff;
+}
+
+.button-main:hover:enabled {
+  background: #2a3f5e;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .page {
+    gap: 20px;
+    padding: 14px 16px 44px;
+  }
+
+  .page h1 {
+    font-size: 29px;
+  }
+
+  .tell {
+    font-size: 18px;
+  }
+}
