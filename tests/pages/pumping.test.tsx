@@ -6,6 +6,7 @@ import Pumping from '@/pumping/Pumping'
 import { letItRun, openPage, told } from './openPage'
 
 const WW = /Any string, written twice/
+const BACKWARDS = /the same backwards/
 const turns = () => screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
 const last = () => told('.turns li:last-child')
 
@@ -26,6 +27,16 @@ test('eight a’s are a bad pick for ww, so the site wins and says why', () => {
     fireEvent.click(screen.getByRole('radio', { name: String(times) }))
     expect(turns()).toContain('The site wins')
   }
+})
+
+test('a string of a’s is a bad pick for palindromes, and a b in the middle fixes it', () => {
+  play(BACKWARDS, 'aaaaaaaaa', 2)
+  expect(turns()).toContain('The site wins')
+  fireEvent.click(screen.getByRole('button', { name: 'Pick another string' }))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'aaaabaaaa' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Hand it over' }))
+  fireEvent.click(screen.getByRole('radio', { name: '2' }))
+  expect(turns()).toContain('You win')
 })
 
 test('a string that works wins the round, and the page says one round isn’t a proof', () => {
@@ -63,7 +74,7 @@ describe('watching a round', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
-  test.each([/just as many b’s/, WW, /then b’s, then c’s/])('it wins for %s', language => {
+  test.each([/just as many b’s/, WW, BACKWARDS])('it wins for %s', language => {
     openPage(<Pumping />)
     fireEvent.click(screen.getByRole('radio', { name: language }))
     fireEvent.click(screen.getByRole('button', { name: 'Watch it played' }))
