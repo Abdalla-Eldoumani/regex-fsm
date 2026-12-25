@@ -5,6 +5,10 @@ import { Shell } from '@/ui/Shell'
 
 const DrawPage = lazy(() => import('@/draw/DrawPage'))
 const PracticePage = lazy(() => import('@/practice/PracticePage'))
+const AllThree = lazy(() => import('@/all/AllThree'))
+const BackToRegex = lazy(() => import('@/eliminate/BackToRegex'))
+const Combine = lazy(() => import('@/combine/Combine'))
+const Pumping = lazy(() => import('@/pumping/Pumping'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 export default function App(): JSX.Element {
@@ -14,6 +18,10 @@ export default function App(): JSX.Element {
         <Route index element={<BuildPage />} />
         <Route path="editor" element={<DrawPage />} />
         <Route path="challenges" element={<PracticePage />} />
+        <Route path="multi" element={<AllThree />} />
+        <Route path="closure" element={<Combine />} />
+        <Route path="n2r" element={<BackToRegex />} />
+        <Route path="pumping" element={<Pumping />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
