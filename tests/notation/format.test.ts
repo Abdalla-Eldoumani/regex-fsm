@@ -4,52 +4,7 @@ import { formatRegex } from '@/notation/format'
 import { GLYPHS, NotationMode } from '@/notation/glyphs'
 import { parse } from '@/core/regex/parser'
 import { RegexNode } from '@/core/regex/ast'
-
-// Deterministic arbitrary for RegexNode up to depth 4 over alphabet {a, b}.
-// The arbitrary produces every node type the parser can produce so the round-trip
-// covers the full output space.
-//
-// The parser rejects quantifier-on-quantifier (a**, a*+, etc.), so closure nodes
-// only accept non-closure children. arbNonClosure returns nodes whose top type is
-// never star/plus/optional.
-const ALPHABET = ['a', 'b']
-
-function arbLeaf(): fc.Arbitrary<RegexNode> {
-  return fc.oneof(
-    fc.constant<RegexNode>({ type: 'empty' }),
-    fc.constantFrom<RegexNode>(...ALPHABET.map(v => ({ type: 'symbol', value: v }))),
-  )
-}
-
-// Any node whose top-level type is NOT a closure (safe as closure child).
-function arbNonClosure(depth: number): fc.Arbitrary<RegexNode> {
-  if (depth <= 0) return arbLeaf()
-
-  const smaller = arbRegexNode(depth - 1)
-  const nonClosureSmaller = arbNonClosure(depth - 1)
-
-  return fc.oneof(
-    { weight: 3, arbitrary: arbLeaf() },
-    fc.record<RegexNode>({ type: fc.constant('concat'), left: smaller, right: nonClosureSmaller }),
-    fc.record<RegexNode>({ type: fc.constant('union'), left: smaller, right: smaller }),
-  ) as fc.Arbitrary<RegexNode>
-}
-
-function arbRegexNode(depth = 4): fc.Arbitrary<RegexNode> {
-  if (depth <= 0) return arbLeaf()
-
-  const smaller = arbRegexNode(depth - 1)
-  const nonClosure = arbNonClosure(depth - 1)
-
-  return fc.oneof(
-    { weight: 2, arbitrary: arbLeaf() },
-    fc.record<RegexNode>({ type: fc.constant('concat'), left: smaller, right: nonClosure }),
-    fc.record<RegexNode>({ type: fc.constant('union'), left: smaller, right: smaller }),
-    fc.record<RegexNode>({ type: fc.constant('star'), child: nonClosure }),
-    fc.record<RegexNode>({ type: fc.constant('plus'), child: nonClosure }),
-    fc.record<RegexNode>({ type: fc.constant('optional'), child: nonClosure }),
-  ) as fc.Arbitrary<RegexNode>
-}
+import { regexArb } from '../utils'
 
 const MODES: NotationMode[] = ['course', 'textbook']
 
@@ -186,21 +141,33 @@ describe('formatRegex', () => {
     })
   })
 
-  describe('round-trip property (the correctness gate)', () => {
-    // Seeded for determinism; the seed fixes the random sequence so failures reproduce.
-    const RUN_OPTIONS = { seed: 42, numRuns: 200 }
+  describe('what the parser needs to read it back', () => {
+    it('keeps a closure of a closure in brackets', () => {
+      expect(formatRegex(parse('((a*)+)?'), 'course')).toBe('((a*)+)?')
+    })
 
-    for (const mode of MODES) {
-      it(`parse(formatRegex(ast, '${mode}')) deep-equals ast`, () => {
-        fc.assert(
-          fc.property(arbRegexNode(4), (ast) => {
-            const formatted = formatRegex(ast, mode)
-            const reparsed = parse(formatted)
-            expect(reparsed).toEqual(ast)
-          }),
-          RUN_OPTIONS,
-        )
-      })
-    }
+    it('writes ∅ the same way in both notations', () => {
+      expect(formatRegex(parse('∅ + a'), 'course')).toBe('∅ + a')
+      expect(formatRegex(parse('∅ + a'), 'textbook')).toBe('∅|a')
+    })
+
+    it('puts the backslash back on a symbol that needs one', () => {
+      expect(formatRegex(parse('a\\*\\(\\\\'), 'course')).toBe('a\\*\\(\\\\')
+    })
+
+    it('puts brackets around a closure + only when text comes right after it', () => {
+      expect(formatRegex(parse('(ba+)b'), 'course')).toBe('(ba+)b')
+      expect(formatRegex(parse('b(a+)'), 'course')).toBe('ba+')
+      expect(formatRegex(parse('b(a + b+)a'), 'course')).toBe('b(a + b+)a')
+    })
+
+    it.each(MODES)('gives the same tree back in %s notation', (mode) => {
+      fc.assert(
+        fc.property(regexArb(), (ast) => {
+          expect(parse(formatRegex(ast, mode))).toEqual(ast)
+        }),
+        { seed: 42, numRuns: 300 }
+      )
+    })
   })
 })
